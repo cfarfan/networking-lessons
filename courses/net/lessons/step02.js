@@ -121,3 +121,118 @@ window.LESSONS.push({
     { title: 'Switched Ethernet', url: 'https://book.systemsapproach.org/internetworking/ethernet.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'vlans',
+  step: 2,
+  title: 'VLANs: one switch, separate networks',
+  summary: 'A small office splits one switch into a staff VLAN and a guest VLAN, so guest broadcasts stay out and Mallory can only reach the file server through a router.',
+  groups: [
+    { id: 'g10', label: 'VLAN 10 · staff', x: 25, y: 120, w: 260, h: 390, appear: 1 },
+    { id: 'g20', label: 'VLAN 20 · guests', x: 675, y: 120, w: 260, h: 390, appear: 1 },
+  ],
+  nodes: [
+    { id: 'sw', label: 'Office switch', sub: 'ports 1–5', kind: 'infra', icon: 'network', x: 480, y: 330, w: 190 },
+    { id: 'ana', label: 'Ana', sub: 'staff · port 1', kind: 'user', icon: 'laptop', x: 155, y: 210, w: 170 },
+    { id: 'files', label: 'File server', sub: 'staff · port 2', kind: 'data', icon: 'database', x: 155, y: 430, w: 170 },
+    { id: 'phone', label: 'Guest phone', sub: 'guest · port 3', kind: 'user', icon: 'mobile', x: 805, y: 210, w: 170 },
+    { id: 'mal', label: 'Mallory', sub: 'guest · port 4', kind: 'user', tag: 'attacker', icon: 'mask', x: 805, y: 430, w: 170 },
+    { id: 'rtr', label: 'Router', sub: 'rules between VLANs', kind: 'infra', icon: 'route', x: 480, y: 90, w: 200, appear: 3 },
+  ],
+  edges: [
+    { id: 'a-s', from: 'ana', to: 'sw', both: true },
+    { id: 'f-s', from: 'files', to: 'sw', both: true },
+    { id: 'p-s', from: 'phone', to: 'sw', both: true },
+    { id: 'm-s', from: 'mal', to: 'sw', both: true },
+    { id: 's-r', from: 'sw', to: 'rtr', label: 'trunk · port 5', both: true, appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'Staff and guests on one switch',
+      text: [
+        'A small office has one switch. Staff laptops and the file server are on it, and so is the guest Wi-Fi.',
+        'As one network, every guest broadcast reaches staff machines, and Mallory, a guest, can send frames straight to the file server. One switch means one <b>broadcast domain</b>.',
+      ],
+      flows: [
+        { edge: 'm-s', label: 'to file server', tone: 'bad' },
+        { edge: 'f-s', tone: 'bad', reverse: true, delay: 1.0 },
+      ],
+      states: { files: 'bad', mal: 'warn' },
+      metrics: [{ label: 'Networks', value: '1', tone: 'bad' }],
+    },
+    {
+      title: 'Put each port in a VLAN',
+      text: [
+        'The admin assigns ports to a <b>VLAN</b> (virtual LAN): ports 1–2 to VLAN 10 for staff, ports 3–4 to VLAN 20 for guests.',
+        'The switch now behaves like two separate switches. A frame from a VLAN 20 port only ever leaves through VLAN 20 ports.',
+      ],
+      focus: ['sw', 'g10', 'g20', 'mal', 'files', 'm-s'],
+      flows: [{ edge: 'm-s', label: 'to file server', tone: 'bad' }],
+      states: { sw: 'good', files: 'good' },
+      subs: { sw: 'VLAN 10: 1–2 · VLAN 20: 3–4' },
+      callout: { node: 'sw', text: 'port 2 is VLAN 10: not for you', below: true },
+      metrics: [{ label: 'Networks', value: '2', tone: 'good' }],
+    },
+    {
+      title: 'Broadcasts stay inside',
+      text: [
+        'The guest phone sends a broadcast. The switch floods it only to the other VLAN 20 port, Mallory\'s.',
+        'Ana and the file server never see it. Each VLAN is its own <b>broadcast domain</b>.',
+      ],
+      focus: ['sw', 'phone', 'mal', 'g20', 'p-s', 'm-s'],
+      flows: [
+        { edge: 'p-s', label: 'broadcast', tone: 'warn' },
+        { edge: 'm-s', tone: 'warn', reverse: true, delay: 1.0 },
+      ],
+      states: { ana: 'good', files: 'good' },
+      takeaway: 'A VLAN splits one physical switch into separate networks.',
+    },
+    {
+      title: 'A trunk carries tagged frames',
+      text: [
+        'To leave its VLAN, a frame must go through a router. One cable to the router carries both VLANs: a <b>trunk</b>.',
+        'On a trunk each frame gets a 4-byte <b>802.1Q</b> tag with its VLAN number (12 bits, so up to 4,094 VLANs).',
+      ],
+      focus: ['sw', 'rtr', 'ana', 'a-s', 's-r'],
+      flows: [
+        { edge: 'a-s', label: 'frame' },
+        { edge: 's-r', label: 'tag 10', delay: 1.0 },
+      ],
+      callout: { node: 'rtr', text: '802.1Q tag: VLAN 10', below: false },
+      metrics: [{ label: 'Tag size', value: '4 B', tone: 'info' }, { label: 'VLAN IDs', value: '1–4094', tone: 'info' }],
+    },
+    {
+      title: 'The router decides who may cross',
+      text: [
+        'Mallory tries again. Her frame reaches the router tagged 20. The router has a rule: guests may reach the internet, not VLAN 10.',
+        'It drops her packet. Crossing VLANs is now a <b>routing decision</b> with rules, not an accident.',
+      ],
+      focus: ['sw', 'rtr', 'mal', 'm-s', 's-r'],
+      flows: [
+        { edge: 'm-s', label: 'to file server', tone: 'warn' },
+        { edge: 's-r', label: 'tag 20', tone: 'bad', delay: 1.0 },
+      ],
+      states: { rtr: 'bad', files: 'good' },
+      subs: { rtr: 'guests → staff: denied' },
+      metrics: [{ label: 'Mallory → files', value: 'blocked', tone: 'good' }],
+      takeaway: 'Same VLAN: the switch delivers. Different VLAN: only through a router, under its rules.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Ports 1–2 are VLAN 10 and ports 3–4 are VLAN 20 on one switch. A device on port 3 sends a broadcast. Which ports get it?',
+      options: ['1, 2 and 4', 'Only 4', 'None', 'All five, including the trunk untagged'],
+      answer: 1,
+      why: 'A broadcast is flooded only inside its own VLAN. (If a trunk also carried VLAN 20, the router would get a tagged copy too.)',
+    },
+    {
+      q: 'Why does a trunk link add an 802.1Q tag to each frame?',
+      options: ['To encrypt the frame', 'So the other end knows which VLAN the frame belongs to', 'To make the frame fit the MTU', 'To replace the MAC addresses'],
+      answer: 1,
+      why: 'One cable carries several VLANs; the 12-bit VLAN ID in the tag tells the receiver which network each frame is in.',
+    },
+  ],
+  readMore: [
+    { title: 'Switched Ethernet', url: 'https://book.systemsapproach.org/internetworking/ethernet.html' },
+  ],
+});
