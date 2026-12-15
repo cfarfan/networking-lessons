@@ -236,3 +236,132 @@ window.LESSONS.push({
     { title: 'Switched Ethernet', url: 'https://book.systemsapproach.org/internetworking/ethernet.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'spanning-tree',
+  step: 2,
+  title: 'Spanning tree: why a loop melts a network',
+  summary: 'Three switches cabled in a triangle trap one broadcast in an endless loop; spanning tree blocks one port to break the loop and opens it again when a link fails.',
+  nodes: [
+    { id: 's1', label: 'Switch 1', sub: 'ID 4096', kind: 'infra', icon: 'network', x: 480, y: 110, w: 180 },
+    { id: 's2', label: 'Switch 2', sub: 'ID 8192', kind: 'infra', icon: 'network', x: 220, y: 400, w: 180 },
+    { id: 's3', label: 'Switch 3', sub: 'ID 32768', kind: 'infra', icon: 'network', x: 740, y: 400, w: 180 },
+    { id: 'ana', label: 'Ana', sub: 'on switch 2', kind: 'user', icon: 'laptop', x: 110, y: 160, w: 150 },
+    { id: 'ben', label: 'Ben', sub: 'on switch 3', kind: 'user', icon: 'laptop', x: 850, y: 160, w: 150 },
+  ],
+  edges: [
+    { id: 'a-2', from: 'ana', to: 's2' },
+    { id: '3-b', from: 's3', to: 'ben' },
+    { id: '2-1', from: 's2', to: 's1', label: 'cable A', oneway: false, hide: 5 },
+    { id: '1-3', from: 's1', to: 's3', label: 'cable B', oneway: false },
+    { id: '3-2', from: 's3', to: 's2', label: 'backup cable', oneway: false },
+  ],
+  steps: [
+    {
+      title: 'A backup cable makes a triangle',
+      text: [
+        'An office links three switches. To survive a cable failure, someone adds a third cable between switches 2 and 3.',
+        'Now there are two paths between any two switches: a <b>loop</b>.',
+      ],
+      focus: ['s1', 's2', 's3', '2-1', '1-3', '3-2'],
+      states: { s1: 'pulse', s2: 'pulse', s3: 'pulse' },
+      metrics: [{ label: 'Paths between switches', value: '2', tone: 'warn' }],
+    },
+    {
+      title: 'One broadcast goes round and round',
+      text: [
+        'Ana sends one broadcast. Switch 2 floods it to switches 1 and 3. Each floods it on to the other, which floods it back to switch 2.',
+        'Ethernet frames have no hop counter, so nothing ever kills them: a <b>broadcast loop</b>.',
+      ],
+      focus: ['ana', 's1', 's2', 's3', 'a-2', '2-1', '1-3', '3-2'],
+      flows: [
+        { edge: 'a-2', label: 'broadcast', duration: 0.8 },
+        { edge: '2-1', tone: 'bad', delay: 0.8, duration: 0.9 },
+        { edge: '1-3', tone: 'bad', delay: 1.7, duration: 0.9 },
+        { edge: '3-2', tone: 'bad', delay: 2.6, duration: 0.9 },
+      ],
+      states: { s2: 'warn' },
+    },
+    {
+      title: 'Broadcast storm',
+      text: [
+        'Every lap makes more copies, and each copy is flooded again. Within a second the links are full: a <b>broadcast storm</b>.',
+        'Switches see Ana\'s MAC arrive on different ports and keep rewriting their tables. Ben\'s traffic can\'t get through.',
+      ],
+      focus: ['s1', 's2', 's3', 'ben', '2-1', '1-3', '3-2', '3-b'],
+      flows: [
+        { edge: '2-1', label: 'copies', tone: 'bad', count: 3, duration: 0.9 },
+        { edge: '1-3', tone: 'bad', count: 3, duration: 0.9, delay: 0.3 },
+        { edge: '3-2', tone: 'bad', count: 3, duration: 0.9, delay: 0.6 },
+      ],
+      states: { s1: 'bad', s2: 'bad', s3: 'bad', ben: 'bad' },
+      metrics: [{ label: 'Link use', value: '100 %', tone: 'bad' }, { label: 'Frames lost', value: 'most', tone: 'bad' }],
+    },
+    {
+      title: 'Spanning tree blocks one port',
+      text: [
+        'With the <b>spanning tree protocol</b>, switches exchange small messages (BPDUs) and elect a root: the lowest ID, switch 1.',
+        'Each switch keeps its best path to the root. On the backup cable, switch 3\'s port loses and is <b>blocked</b>: no data frames pass. The loop is gone.',
+      ],
+      focus: ['s1', 's2', 's3', '2-1', '1-3'],
+      states: { s1: 'good', s3: 'warn' },
+      subs: { s1: 'ID 4096 · root', s3: 'ID 32768 · 1 port blocked' },
+      labels: { '3-2': 'blocked' },
+      callout: { node: 's1', text: 'lowest ID wins: I am root', below: true },
+      takeaway: 'Spanning tree turns a loop into a tree by switching off just enough ports.',
+    },
+    {
+      title: 'Each broadcast crosses every link once',
+      text: [
+        'Ana\'s broadcast now goes switch 2 → switch 1 → switch 3 → Ben, and stops. Nothing comes back.',
+        'The backup cable sits idle, a <b>standby</b> path.',
+      ],
+      focus: ['ana', 'ben', 's1', 's2', 's3', 'a-2', '2-1', '1-3', '3-b'],
+      flows: [
+        { edge: 'a-2', label: 'broadcast', tone: 'good', duration: 0.8 },
+        { edge: '2-1', tone: 'good', delay: 0.8, duration: 0.9 },
+        { edge: '1-3', tone: 'good', delay: 1.7, duration: 0.9 },
+        { edge: '3-b', tone: 'good', delay: 2.6, duration: 0.8 },
+      ],
+      states: { s1: 'good', s2: 'good', s3: 'good', ben: 'good' },
+      metrics: [{ label: 'Copies per broadcast', value: '1 per link', tone: 'good' }],
+    },
+    {
+      title: 'A cable fails: the backup opens',
+      text: [
+        'Cable A is cut. The switches notice the missing BPDUs, recompute the tree, and switch 3 <b>unblocks</b> its port.',
+        'Rapid spanning tree does this in about a second; the original protocol took 30–50 seconds.',
+      ],
+      focus: ['ana', 'ben', 's1', 's2', 's3', 'a-2', '3-2', '1-3', '3-b'],
+      flows: [
+        { edge: 'a-2', label: 'broadcast', tone: 'good', duration: 0.8 },
+        { edge: '3-2', tone: 'good', reverse: true, delay: 0.8, duration: 0.9 },
+        { edge: '3-b', tone: 'good', delay: 1.7, duration: 0.8 },
+        { edge: '1-3', tone: 'good', reverse: true, delay: 1.7, duration: 0.9 },
+      ],
+      states: { s1: 'good', s2: 'good', s3: 'good', ben: 'good' },
+      subs: { s3: 'ID 32768 · all forwarding' },
+      labels: { '3-2': 'now forwarding' },
+      metrics: [{ label: 'Recovery (RSTP)', value: '~1 s', tone: 'good' }, { label: 'Classic STP', value: '30–50 s', tone: 'warn' }],
+      takeaway: 'Redundant cables are safe only with spanning tree: one path in use, the others on standby.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Why can a broadcast circle a switch loop forever, while an IP packet in a routing loop eventually dies?',
+      options: ['Switches are faster than routers', 'Ethernet frames have no TTL or hop counter; IP packets do', 'Broadcasts are bigger', 'Routers drop all broadcasts'],
+      answer: 1,
+      why: 'Each router lowers an IP packet\'s TTL and drops it at 0. A switch forwards frames unchanged, so a looping frame never expires.',
+    },
+    {
+      q: 'Four switches are wired in a ring (four cables). With spanning tree running, how many cables carry data normally?',
+      options: ['4', '3', '2', '1'],
+      answer: 1,
+      why: 'A tree joining 4 switches has 3 links. Spanning tree blocks one port to cut the fourth cable, which waits as a backup.',
+    },
+  ],
+  readMore: [
+    { title: 'Switching basics', url: 'https://book.systemsapproach.org/internetworking/switching.html' },
+    { title: 'Switched Ethernet', url: 'https://book.systemsapproach.org/internetworking/ethernet.html' },
+  ],
+});
