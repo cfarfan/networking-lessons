@@ -140,3 +140,131 @@ window.LESSONS.push({
     { title: 'Performance: bandwidth and latency', url: 'https://book.systemsapproach.org/foundation/performance.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'layers-encapsulation',
+  step: 0,
+  title: 'Layers: every layer adds its own header',
+  summary: 'Ana\'s HTTP request gets a TCP header, an IP header and a frame around it; each router swaps only the outer frame.',
+  nodes: [
+    { id: 'app', label: 'Application', sub: 'browser · HTTP', kind: 'app', icon: 'chat', x: 115, y: 80, w: 180, hide: 4 },
+    { id: 'tcp', label: 'Transport', sub: 'TCP · ports', kind: 'service', icon: 'layers', x: 115, y: 180, w: 180, hide: 4 },
+    { id: 'ip', label: 'Network', sub: 'IP · addresses', kind: 'service', icon: 'route', x: 115, y: 280, w: 180, hide: 4 },
+    { id: 'link', label: 'Link', sub: 'Wi-Fi / Ethernet', kind: 'infra', icon: 'network', x: 115, y: 380, w: 180, hide: 4 },
+    { id: 'hana', label: 'Ana', sub: 'laptop', kind: 'user', icon: 'laptop', x: 100, y: 240, w: 140, appear: 4 },
+    { id: 'r1', label: 'Router A', sub: 'Wi-Fi → fiber', kind: 'infra', icon: 'network', x: 345, y: 240, w: 160, appear: 4 },
+    { id: 'r2', label: 'Router B', sub: 'next hop', kind: 'infra', icon: 'network', x: 600, y: 240, w: 150, appear: 4 },
+    { id: 'shop', label: 'shop.example', sub: '203.0.113.10', kind: 'service', icon: 'server', x: 840, y: 240, w: 170, appear: 4 },
+    { id: 'eth', label: 'Frame hdr', sub: '14 B', tag: 'link', kind: 'cell', x: 360, y: 440, w: 110, appear: 3 },
+    { id: 'iph', label: 'IP hdr', sub: '20 B', tag: 'network', kind: 'cell', x: 495, y: 440, w: 120, appear: 2 },
+    { id: 'tcph', label: 'TCP hdr', sub: '20 B', tag: 'transport', kind: 'cell', x: 630, y: 440, w: 110, appear: 1 },
+    { id: 'data', label: 'GET /', sub: 'HTTP · 400 B', tag: 'data', kind: 'cell', x: 770, y: 440, w: 140 },
+    { id: 'fcs', label: 'FCS', sub: '4 B', tag: 'link', kind: 'cell', x: 895, y: 440, w: 70, appear: 3 },
+  ],
+  edges: [
+    { id: 'app-tcp', from: 'app', to: 'tcp', appear: 1 },
+    { id: 'tcp-ip', from: 'tcp', to: 'ip', appear: 2 },
+    { id: 'ip-link', from: 'ip', to: 'link', appear: 3 },
+    { id: 'app-data', from: 'app', to: 'data', label: 'writes', dashed: true, hide: 1 },
+    { id: 'tcp-h', from: 'tcp', to: 'tcph', label: '+20 B', dashed: true, appear: 1, hide: 2 },
+    { id: 'ip-h', from: 'ip', to: 'iph', label: '+20 B', dashed: true, appear: 2, hide: 3 },
+    { id: 'link-h', from: 'link', to: 'eth', label: '+18 B', dashed: true, appear: 3, hide: 4 },
+    { id: 'a-r1', from: 'hana', to: 'r1', label: 'Wi-Fi', appear: 4 },
+    { id: 'r1-r2', from: 'r1', to: 'r2', label: 'fiber', appear: 4 },
+    { id: 'r2-s', from: 'r2', to: 'shop', label: 'Ethernet', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'The browser writes a request',
+      text: [
+        'Ana\'s browser wants the shop\'s home page. It writes a 400-byte HTTP request: <code>GET /</code> plus some headers.',
+        'The browser only cares about this text. Getting it there is the job of the <b>layers</b> below it.',
+      ],
+      focus: ['app', 'data', 'app-data'],
+      flows: [{ edge: 'app-data', label: 'GET /' }],
+      metrics: [{ label: 'Size', value: '400 B', tone: 'info' }],
+    },
+    {
+      title: 'TCP adds ports',
+      text: [
+        'The transport layer puts a 20-byte <b>TCP header</b> in front: source port 51000, destination port 443, plus sequence numbers so lost data can be resent.',
+        'It does not read the HTTP text. It just wraps it.',
+      ],
+      focus: ['app', 'tcp', 'tcph', 'data', 'app-tcp', 'tcp-h'],
+      flows: [{ edge: 'app-tcp', label: 'data' }, { edge: 'tcp-h', label: '+20 B', delay: 0.8 }],
+      callout: { node: 'tcph', text: 'port 51000 → 443', below: false },
+      metrics: [{ label: 'Size', value: '420 B', tone: 'info' }],
+    },
+    {
+      title: 'IP adds addresses',
+      text: [
+        'The network layer adds a 20-byte <b>IP header</b>: who sent it, where it goes (203.0.113.10), and a hop counter (TTL).',
+        'Header + contents is now an IP packet. Routers read this header to pick the next hop.',
+      ],
+      focus: ['tcp', 'ip', 'iph', 'tcph', 'data', 'tcp-ip', 'ip-h'],
+      flows: [{ edge: 'tcp-ip', label: 'segment' }, { edge: 'ip-h', label: '+20 B', delay: 0.8 }],
+      callout: { node: 'iph', text: 'to 203.0.113.10 · TTL 64', below: true },
+      metrics: [{ label: 'Size', value: '440 B', tone: 'info' }],
+    },
+    {
+      title: 'The link wraps it in a frame',
+      text: [
+        'Last, the link layer puts the packet in a <b>frame</b>: a header with the next device\'s hardware address in front, a 4-byte checksum (FCS) at the end.',
+        'Shown here with Ethernet\'s sizes: 14 + 4 bytes. This is what actually goes over the air or the wire.',
+      ],
+      focus: ['ip', 'link', 'eth', 'iph', 'tcph', 'data', 'fcs', 'ip-link', 'link-h'],
+      flows: [{ edge: 'ip-link', label: 'packet' }, { edge: 'link-h', label: '+18 B', delay: 0.8 }],
+      metrics: [{ label: 'On the wire', value: '458 B', tone: 'info' }, { label: 'Headers', value: '58 B', tone: 'warn' }],
+      takeaway: 'Each layer wraps what it got from above and never looks inside.',
+    },
+    {
+      title: 'Each router swaps only the frame',
+      text: [
+        'A frame only lives for one link. Router A takes off the Wi-Fi frame, reads the IP header, and puts the same packet in a new frame for the fiber.',
+        'The IP and TCP headers ride all the way; only the TTL goes down by one at each router. This is <b>encapsulation</b>.',
+      ],
+      focus: ['hana', 'r1', 'r2', 'a-r1', 'r1-r2', 'eth', 'iph'],
+      flows: [
+        { edge: 'a-r1', label: 'Wi-Fi frame', duration: 1.0 },
+        { edge: 'r1-r2', label: 'new frame', tone: 'warn', delay: 1.1, duration: 1.0 },
+      ],
+      states: { eth: 'warn', iph: 'good' },
+      subs: { eth: 'new each link', iph: 'TTL 64 → 63' },
+      metrics: [{ label: 'Frame', value: 'replaced', tone: 'warn' }, { label: 'IP packet', value: 'kept', tone: 'good' }],
+    },
+    {
+      title: 'The 1,500-byte limit',
+      text: [
+        'Ethernet carries at most 1,500 bytes of packet per frame: the <b>MTU</b>. The IP and TCP headers take 40 of them.',
+        'So one full-size packet holds at most 1,460 bytes of page data. A 1 MB photo needs about 700 packets.',
+      ],
+      focus: ['hana', 'r1', 'r2', 'shop', 'a-r1', 'r1-r2', 'r2-s', 'iph', 'tcph', 'data'],
+      flows: [
+        { edge: 'a-r1', label: 'full packet', tone: 'good', duration: 0.8 },
+        { edge: 'r1-r2', tone: 'good', delay: 0.8, duration: 0.8 },
+        { edge: 'r2-s', tone: 'good', delay: 1.6, duration: 0.8 },
+      ],
+      states: { shop: 'good' },
+      subs: { data: 'up to 1,460 B' },
+      metrics: [{ label: 'MTU', value: '1,500 B', tone: 'info' }, { label: 'Max data', value: '1,460 B', tone: 'good' }, { label: 'Header cost', value: '2.7 %', tone: 'good' }],
+      takeaway: 'Data inside TCP inside IP inside a frame; routers rewrite the frame, the packet travels end to end.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A packet crosses 6 routers between Ana and the shop. How many times is the IP destination address rewritten?',
+      options: ['6 times, once per router', 'Never; only the frame (link header) is replaced at each hop', 'Twice: at the first and last router', 'Only when the link changes from Wi-Fi to fiber'],
+      answer: 1,
+      why: 'Routers strip and rebuild the link-layer frame, but the IP destination stays the same end to end (only the TTL changes). NAT is the exception, covered later.',
+    },
+    {
+      q: 'On a 1,500-byte MTU, how much TCP data fits in one packet with 20-byte IP and TCP headers?',
+      options: ['1,500 bytes', '1,480 bytes', '1,460 bytes', '1,442 bytes'],
+      answer: 2,
+      why: 'The MTU counts the IP packet: 1,500 − 20 (IP) − 20 (TCP) = 1,460 bytes. The Ethernet header and FCS sit outside the MTU.',
+    },
+  ],
+  readMore: [
+    { title: 'Network architecture', url: 'https://book.systemsapproach.org/foundation/architecture.html' },
+  ],
+});
