@@ -253,14 +253,14 @@ window.LESSONS.push({
   id: 'bgp',
   step: 4,
   title: 'BGP: how networks reach each other',
-  summary: 'A bank announces its /22 with BGP, Ana\'s ISP picks a path through a transit network, Mallory pulls the traffic away with a more specific /24, and RPKI makes the ISP reject it.',
+  summary: 'A bank announces its /24 with BGP, Ana\'s ISP picks a path through a transit network, Mallory pulls the traffic away with a more specific /25, and RPKI makes the ISP reject it.',
   nodes: [
     { id: 'isp', label: 'Ana\'s ISP', sub: 'AS64500', kind: 'external', icon: 'globe', x: 120, y: 280, w: 180 },
     { id: 'tr', label: 'Transit', sub: 'AS64503', kind: 'external', icon: 'network', x: 470, y: 110, w: 180 },
     { id: 'cl', label: 'Cloud', sub: 'AS64501', kind: 'external', icon: 'cloud', x: 470, y: 440, w: 180 },
-    { id: 'bank', label: 'Bank', sub: 'AS64502 · 198.51.100.0/22', kind: 'service', icon: 'building', x: 820, y: 110, w: 210 },
+    { id: 'bank', label: 'Bank', sub: 'AS64502 · 198.51.100.0/24', kind: 'service', icon: 'building', x: 820, y: 110, w: 210 },
     { id: 'mal', label: 'Mallory', sub: 'AS64511', kind: 'user', tag: 'attacker', icon: 'mask', x: 820, y: 440, w: 210, appear: 3 },
-    { id: 'roa', label: 'RPKI record (ROA)', sub: '198.51.100.0/22 · max /22 · AS64502', kind: 'note', x: 820, y: 280, w: 230, appear: 5 },
+    { id: 'roa', label: 'RPKI record (ROA)', sub: '198.51.100.0/24 · max /24 · AS64502', kind: 'note', x: 820, y: 280, w: 230, appear: 5 },
   ],
   edges: [
     { id: 'b-t', from: 'bank', to: 'tr', label: 'announce' },
@@ -282,7 +282,7 @@ window.LESSONS.push({
     {
       title: 'The bank announces its block',
       text: [
-        'The bank tells its neighbor: "198.51.100.0/22 is reachable through me", with <b>AS path</b> <code>64502</code>.',
+        'The bank tells its neighbor: "198.51.100.0/24 is reachable through me", with <b>AS path</b> <code>64502</code>.',
         'Transit adds its own number in front and passes it on: <code>64503 64502</code>. Cloud adds its own and tells the ISP too.',
       ],
       focus: ['bank', 'tr', 'cl', 'isp', 'b-t', 't-i', 't-c', 'c-i'],
@@ -312,21 +312,21 @@ window.LESSONS.push({
     {
       title: 'Mallory announces a more specific block',
       text: [
-        'Mallory\'s network, AS64511, announces <code>198.51.100.0/24</code> with origin AS64511. It is a slice of the bank\'s /22, and the cloud does not filter its customer.',
+        'Mallory\'s network, AS64511, announces <code>198.51.100.0/25</code> with origin AS64511: half of the bank\'s /24. Many networks drop routes longer than /24, but the cloud does not filter its customer.',
         'This is a <b>hijack</b>. A mistaken announcement by a confused network (a <b>route leak</b>) does the same damage.',
       ],
       focus: ['mal', 'cl', 'isp', 'm-c', 'c-i'],
       flows: [
-        { edge: 'm-c', label: '/24 path 64511', tone: 'bad' },
+        { edge: 'm-c', label: '/25 path 64511', tone: 'bad' },
         { edge: 'c-i', tone: 'bad', delay: 1.1 },
       ],
       states: { mal: 'warn' },
-      subs: { isp: 'AS64500 · has /22 and /24' },
+      subs: { isp: 'AS64500 · has /24 and /25' },
     },
     {
       title: 'The more specific route wins',
       text: [
-        'Ana visits the bank at <code>198.51.100.10</code>. Her ISP\'s routers use <b>longest-prefix match</b>: the /24 beats the /22, whatever the AS path.',
+        'Ana visits the bank at <code>198.51.100.10</code>. Her ISP\'s routers use <b>longest-prefix match</b>: the /25 beats the /24, whatever the AS path.',
         'Her packets go to Mallory, who can drop them, read them or fake the site.',
       ],
       focus: ['isp', 'cl', 'mal', 'bank', 'c-i', 'm-c'],
@@ -340,18 +340,18 @@ window.LESSONS.push({
     {
       title: 'RPKI: signed proof of who may announce',
       text: [
-        'The fix: the bank publishes a signed <b>ROA</b> in RPKI: "198.51.100.0/22, max length /22, origin AS64502".',
-        'The ISP checks every route against it. Mallory\'s /24 has the wrong origin and is too long: <b>invalid</b>, rejected. Ana\'s traffic goes back via Transit.',
+        'The fix: the bank publishes a signed <b>ROA</b> in RPKI: "198.51.100.0/24, max length /24, origin AS64502".',
+        'The ISP checks every route against it. Mallory\'s /25 has the wrong origin and is too long: <b>invalid</b>, rejected. Ana\'s traffic goes back via Transit.',
       ],
       focus: ['roa', 'isp', 'tr', 'bank', 'cl', 'mal', 't-i', 'b-t', 'c-i'],
       flows: [
-        { edge: 'c-i', label: '/24 invalid', tone: 'bad' },
+        { edge: 'c-i', label: '/25 invalid', tone: 'bad' },
         { edge: 't-i', label: 'Ana → bank', tone: 'good', reverse: true, delay: 0.6 },
         { edge: 'b-t', tone: 'good', reverse: true, delay: 1.7 },
       ],
       states: { roa: 'good', isp: 'good', bank: 'good', mal: 'bad' },
-      subs: { isp: 'AS64500 · /24 rejected (RPKI)' },
-      metrics: [{ label: 'Mallory\'s /24', value: 'rejected', tone: 'good' }],
+      subs: { isp: 'AS64500 · /25 rejected (RPKI)' },
+      metrics: [{ label: 'Mallory\'s /25', value: 'rejected', tone: 'good' }],
       takeaway: 'BGP believes announcements; RPKI lets networks check who is allowed to originate a prefix.',
     },
   ],
@@ -363,10 +363,10 @@ window.LESSONS.push({
       why: 'After policy (local preference), BGP prefers the shortest AS path. It does not measure latency.',
     },
     {
-      q: 'Why does a hijacker\'s /24 pull traffic away from a legitimate /22, even with a longer AS path?',
-      options: ['Routers forward by longest-prefix match, so the more specific /24 wins', 'BGP always trusts the newest announcement', 'The /22 expires when the /24 appears', 'Longer AS paths are preferred'],
+      q: 'Why does a hijacker\'s /25 pull traffic away from a legitimate /24, even with a longer AS path?',
+      options: ['Routers forward by longest-prefix match, so the more specific /25 wins', 'BGP always trusts the newest announcement', 'The /24 expires when the /25 appears', 'Longer AS paths are preferred'],
       answer: 0,
-      why: 'Path selection compares routes for the same prefix. A /24 is a different, more specific prefix, and forwarding always takes the longest match.',
+      why: 'Path selection compares routes for the same prefix. A /25 is a different, more specific prefix, and forwarding always takes the longest match.',
     },
   ],
   readMore: [
