@@ -221,3 +221,127 @@ window.LESSONS.push({
     { title: 'Error detection', url: 'https://book.systemsapproach.org/direct/error.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'wifi-taking-turns',
+  step: 1,
+  title: 'Wi-Fi: taking turns on the air',
+  summary: 'A café full of laptops shares one Wi-Fi channel: each radio listens, waits a random backoff, and expects an ACK, and the more laptops talk, the less each gets.',
+  nodes: [
+    { id: 'ap', label: 'Café access point', sub: 'one channel', kind: 'infra', icon: 'network', x: 480, y: 100, w: 210 },
+    { id: 'ana', label: 'Ana', sub: 'wants to send', kind: 'user', icon: 'laptop', x: 130, y: 330, w: 160 },
+    { id: 'ben', label: 'Ben', sub: 'wants to send', kind: 'user', icon: 'laptop', x: 830, y: 330, w: 160 },
+    { id: 'crowd', label: '18 more laptops', sub: 'all on one channel', kind: 'user', icon: 'users', x: 480, y: 450, w: 210, appear: 5 },
+    { id: 'wall', label: 'Thick wall', sub: 'Ana and Ben can\'t hear each other', kind: 'note', x: 480, y: 300, w: 270, appear: 4, hide: 5 },
+  ],
+  edges: [
+    { id: 'a-ap', from: 'ana', to: 'ap', label: 'frame', bend: -25 },
+    { id: 'ap-a', from: 'ap', to: 'ana', label: 'ACK', bend: -25, appear: 3 },
+    { id: 'b-ap', from: 'ben', to: 'ap', label: 'frame', bend: 25 },
+    { id: 'c-ap', from: 'crowd', to: 'ap', label: 'frames', appear: 5 },
+  ],
+  steps: [
+    {
+      title: 'One channel, one talker at a time',
+      text: [
+        'Twenty laptops in a café share one Wi-Fi channel. If two send at once, the signals overlap at the access point and both frames are garbage: a <b>collision</b>.',
+        'So the radios must take turns.',
+      ],
+      focus: ['ap', 'ana', 'ben', 'a-ap', 'b-ap'],
+      flows: [
+        { edge: 'a-ap', label: 'frame', tone: 'warn' },
+        { edge: 'b-ap', label: 'frame', tone: 'warn' },
+      ],
+      states: { ap: 'bad' },
+      callout: { node: 'ap', text: 'two signals at once → garbage', below: true },
+      metrics: [{ label: 'Laptops', value: '20', tone: 'info' }, { label: 'Channels', value: '1 shared', tone: 'warn' }],
+    },
+    {
+      title: 'Listen before talking',
+      text: [
+        'A radio\'s own signal is far louder than anyone else\'s, so it cannot hear a collision while sending. Wi-Fi tries to avoid one instead.',
+        'First rule: <b>carrier sense</b>. Ben is sending, so Ana hears a busy channel and waits.',
+      ],
+      focus: ['ap', 'ana', 'ben', 'b-ap'],
+      flows: [{ edge: 'b-ap', label: 'Ben\'s frame' }],
+      states: { ana: 'warn' },
+      subs: { ana: 'channel busy · waits', ben: 'sending' },
+    },
+    {
+      title: 'Then wait a random backoff',
+      text: [
+        'When the channel goes quiet, everyone who was waiting would jump in together. So each picks a <b>random backoff</b>: a number of 9 µs slots to count down.',
+        'Ana draws 3 slots, Ben draws 7. Ana\'s countdown ends first, so she sends; Ben hears her and pauses his.',
+      ],
+      focus: ['ap', 'ana', 'ben', 'a-ap'],
+      flows: [{ edge: 'a-ap', label: 'Ana\'s frame', delay: 0.4 }],
+      states: { ben: 'warn' },
+      subs: { ana: 'backoff 3 slots · sends', ben: 'backoff 7 slots · paused' },
+      metrics: [{ label: 'Ana', value: '3 × 9 µs', tone: 'good' }, { label: 'Ben', value: '7 × 9 µs', tone: 'warn' }],
+    },
+    {
+      title: 'An ACK confirms it arrived',
+      text: [
+        'Since nobody can hear collisions, the access point answers each good frame with a short <b>ACK</b>.',
+        'No ACK means "probably collided": Ana sends again after a longer random wait (the backoff window doubles, 15 → 31 → 63 slots).',
+      ],
+      focus: ['ap', 'ana', 'a-ap', 'ap-a'],
+      flows: [
+        { edge: 'a-ap', label: 'frame' },
+        { edge: 'ap-a', label: 'ACK', tone: 'good', delay: 1.0 },
+      ],
+      states: { ana: 'good', ap: 'good' },
+      subs: { ana: 'got ACK · done' },
+      takeaway: 'CSMA/CA: listen, wait a random backoff, send, expect an ACK.',
+    },
+    {
+      title: 'The hidden-node problem',
+      text: [
+        'Ana and Ben sit on opposite sides of a thick wall. Both hear the access point, but not each other.',
+        'Each senses a quiet channel and sends; the frames collide at the access point. This is the <b>hidden-node problem</b>. An optional RTS/CTS exchange asks the access point to reserve the air first.',
+      ],
+      focus: ['ap', 'ana', 'ben', 'wall', 'a-ap', 'b-ap'],
+      flows: [
+        { edge: 'a-ap', label: 'frame', tone: 'bad' },
+        { edge: 'b-ap', label: 'frame', tone: 'bad' },
+      ],
+      states: { ap: 'bad', ana: 'warn', ben: 'warn' },
+      subs: { ana: 'hears quiet · sends', ben: 'hears quiet · sends' },
+      callout: { node: 'ap', text: 'collision: no ACK to either', below: false },
+    },
+    {
+      title: 'More talkers, less for each',
+      text: [
+        'With all 20 laptops busy, more air goes to backoff, collisions and retries. A link rated 300 Mb/s may deliver ~150 Mb/s in total, so about 7 Mb/s each (rough figures).',
+        'The air is <b>shared</b>: every new talker slows the others.',
+      ],
+      focus: ['ap', 'ana', 'ben', 'crowd', 'a-ap', 'b-ap', 'c-ap'],
+      flows: [
+        { edge: 'c-ap', label: 'frames', tone: 'warn', count: 3 },
+        { edge: 'a-ap', tone: 'warn', delay: 0.5 },
+        { edge: 'b-ap', tone: 'warn', delay: 0.9 },
+      ],
+      states: { ap: 'warn' },
+      subs: { ana: 'waiting its turn', ben: 'waiting its turn' },
+      metrics: [{ label: 'Link rate', value: '300 Mb/s', tone: 'info' }, { label: 'Real total', value: '~150 Mb/s', tone: 'warn' }, { label: 'Per laptop', value: '~7 Mb/s', tone: 'bad' }],
+      takeaway: 'Wi-Fi speed is shared airtime: the more radios talk, the smaller each one\'s share.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Why does Wi-Fi need an ACK for every frame, while classic wired Ethernet did not?',
+      options: ['Radio frames have no CRC', 'A sending radio cannot hear a collision, so it needs the receiver to confirm', 'ACKs make Wi-Fi faster', 'Wired Ethernet never has errors'],
+      answer: 1,
+      why: 'A radio\'s own signal drowns out others while it transmits, so it cannot detect collisions. The ACK (or its absence) is how it learns.',
+    },
+    {
+      q: 'Two laptops both waited for a busy channel. Why do they each count down a random number of slots before sending?',
+      options: ['So they don\'t both start the moment the channel goes quiet', 'To save battery', 'To let the access point choose a channel'],
+      answer: 0,
+      why: 'Without random backoff, every waiting radio would transmit at the same instant and collide. Different random waits spread them out.',
+    },
+  ],
+  readMore: [
+    { title: 'Wireless', url: 'https://book.systemsapproach.org/direct/wireless.html' },
+  ],
+});
