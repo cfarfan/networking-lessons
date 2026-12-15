@@ -10,7 +10,7 @@ window.LESSONS.push({
   nodes: [
     { id: 'ana', label: 'Ana\'s laptop', sub: 'tunnel IP 10.0.200.5', kind: 'user', icon: 'laptop', x: 125, y: 290, w: 200 },
     { id: 'cafe', label: 'Café Wi-Fi', sub: 'and the internet', kind: 'external', icon: 'globe', x: 390, y: 105, w: 190 },
-    { id: 'vpn', label: 'VPN server', sub: '203.0.113.10', kind: 'infra', icon: 'lock', x: 685, y: 300, w: 200 },
+    { id: 'vpn', label: 'VPN server', sub: '203.0.113.30', kind: 'infra', icon: 'lock', x: 685, y: 300, w: 200 },
     { id: 'wiki', label: 'Office wiki', sub: '10.0.3.20', kind: 'service', icon: 'book', x: 685, y: 462, w: 190 },
     { id: 'video', label: 'video.example', sub: 'public site', kind: 'external', icon: 'globe', x: 855, y: 95, w: 170, appear: 4 },
   ],
@@ -35,13 +35,13 @@ window.LESSONS.push({
     {
       title: 'Wrap it: encrypt, then put it in a UDP packet',
       text: [
-        'The laptop\'s VPN, WireGuard here, takes the whole packet, encrypts it, and places it as the payload of a new UDP packet to the VPN server, 203.0.113.10 port 51820.',
+        'The laptop\'s VPN, WireGuard here, takes the whole packet, encrypts it, and places it as the payload of a new UDP packet to the VPN server, 203.0.113.30 port 51820.',
         'That is a <b>tunnel</b>: a packet inside a packet. The wrapping costs 60 bytes per packet over IPv4.',
       ],
       focus: ['ana', 'cafe', 'vpn', 'a-c', 'c-v'],
       flows: [{ edge: 'a-c', label: 'wrapped', tone: 'good' }, { edge: 'c-v', label: 'wrapped', tone: 'good', delay: 0.8 }],
       labels: { 'a-c': 'UDP 51820' },
-      callout: { node: 'ana', text: 'outer: → 203.0.113.10 UDP · inner: encrypted', below: true },
+      callout: { node: 'ana', text: 'outer: → 203.0.113.30 UDP · inner: encrypted', below: true },
       metrics: [{ label: 'Overhead', value: '+60 bytes', tone: 'info' }],
     },
     {
@@ -53,7 +53,7 @@ window.LESSONS.push({
       focus: ['cafe', 'a-c', 'c-v'],
       flows: [{ edge: 'a-c', label: '████', tone: 'good' }, { edge: 'c-v', label: '████', tone: 'good', delay: 0.8 }],
       states: { cafe: 'good' },
-      callout: { node: 'ana', text: 'café sees: UDP → 203.0.113.10 · 1,480 bytes · ████', below: true },
+      callout: { node: 'ana', text: 'café sees: UDP → 203.0.113.30 · 1,480 bytes · ████', below: true },
     },
     {
       title: 'Unwrap inside, reply the same way back',
