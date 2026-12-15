@@ -267,7 +267,7 @@ window.LESSONS.push({
     {
       title: 'Connect 35 ms, TLS 73 ms: the network is fine',
       text: [
-        'Connect ended at 37 ms, so the TCP handshake took 35 ms: that is one <b>round trip</b> to the server. TLS ended at 110 ms, about two more round trips.',
+        'Connect ended at 37 ms, so the TCP handshake took 35 ms: that is one <b>round trip</b> to the server. TLS ended at 110 ms: two more round trips, as this server still runs TLS 1.2 (TLS 1.3 needs one).',
         'Both match a healthy 35 ms path. No loss, no detour: the network is not the problem.',
       ],
       focus: ['curl', 'tcp', 'tls', 'c-t', 'c-s'],
