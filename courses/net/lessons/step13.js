@@ -328,3 +328,102 @@ window.LESSONS.push({
     { title: 'RFC 1928: SOCKS v5', url: 'https://www.rfc-editor.org/rfc/rfc1928' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'reverse-proxy',
+  step: 13,
+  title: 'Reverse proxies',
+  summary: 'shop.example runs a web app, an API and an admin app behind one public address: a reverse proxy ends TLS, routes by host and path, caches, rate-limits and tells the apps who the client really is.',
+  nodes: [
+    { id: 'ana', label: 'Ana\'s browser', sub: '198.51.100.7', kind: 'user', icon: 'laptop', x: 100, y: 280, w: 170 },
+    { id: 'mallory', label: 'Mallory', sub: '900 requests/s', kind: 'user', tag: 'attacker', icon: 'mask', x: 100, y: 460, w: 170, appear: 3, hide: 4 },
+    { id: 'rp', label: 'Reverse proxy', sub: '203.0.113.10', kind: 'infra', icon: 'shield', x: 470, y: 280, w: 200 },
+    { id: 'web', label: 'Web app', sub: '10.0.1.11', kind: 'service', icon: 'server', x: 830, y: 100, w: 190 },
+    { id: 'api', label: 'API service', sub: '10.0.1.12', kind: 'service', icon: 'api', x: 830, y: 280, w: 190 },
+    { id: 'admin', label: 'Admin app', sub: '10.0.1.13', kind: 'service', icon: 'wrench', x: 830, y: 460, w: 190 },
+  ],
+  edges: [
+    { id: 'a-r', from: 'ana', to: 'rp', label: 'HTTPS' },
+    { id: 'm-r', from: 'mallory', to: 'rp', label: 'flood', appear: 3 },
+    { id: 'r-w', from: 'rp', to: 'web', label: '/', appear: 2 },
+    { id: 'r-a', from: 'rp', to: 'api', label: '/api', appear: 2 },
+    { id: 'r-d', from: 'rp', to: 'admin', label: 'admin.shop.example', appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'One public address, many apps',
+      text: [
+        'shop.example is three apps on private 10.0.1.x addresses. The internet sees only one: 203.0.113.10, a <b>reverse proxy</b>.',
+        'A forward proxy acts for clients; this one acts for the servers. Ana talks to it and never learns what is behind it.',
+      ],
+      focus: ['ana', 'rp', 'a-r'],
+      flows: [{ edge: 'a-r', label: 'GET /' }],
+      metrics: [{ label: 'Public IPs', value: '1', tone: 'good' }, { label: 'Apps behind it', value: '3', tone: 'info' }],
+    },
+    {
+      title: 'TLS ends at the proxy',
+      text: [
+        'The certificate and private key for shop.example live on the proxy. It completes the TLS handshake with Ana and decrypts the request: it <b>terminates TLS</b>.',
+        'The apps no longer each manage certificates; inside, the proxy can speak plain HTTP or open a new TLS connection.',
+      ],
+      focus: ['ana', 'rp', 'a-r'],
+      flows: [{ edge: 'a-r', label: 'TLS hello' }, { edge: 'a-r', label: 'certificate', tone: 'good', reverse: true, delay: 0.8 }],
+      states: { rp: 'good' },
+      callout: { node: 'rp', text: 'cert: shop.example, *.shop.example', below: true },
+    },
+    {
+      title: 'Route by host and path',
+      text: [
+        'Now the proxy can read the request, so it picks the app. <code>/api/cart</code> goes to the API, everything else under <code>/</code> to the web app.',
+        'Requests with <b>Host</b>: admin.shop.example go to the admin app, and only from office addresses.',
+      ],
+      focus: ['rp', 'web', 'api', 'admin', 'r-w', 'r-a', 'r-d'],
+      flows: [{ edge: 'r-w', label: 'GET /' }, { edge: 'r-a', label: 'GET /api/cart', delay: 0.5 }, { edge: 'r-d', label: 'Host: admin', tone: 'info', delay: 1.0 }],
+      states: { web: 'good', api: 'good', admin: 'good' },
+    },
+    {
+      title: 'Cache, compress, rate-limit',
+      text: [
+        'The proxy answers the logo from its cache and gzips pages, 120 KB down to 30 KB. And it enforces a <b>rate limit</b> of 50 requests a second per address.',
+        'Mallory sends 900 a second. Past the limit she gets <code>429 Too Many Requests</code> and the apps never see her traffic.',
+      ],
+      focus: ['mallory', 'rp', 'm-r', 'ana', 'a-r'],
+      flows: [
+        { edge: 'a-r', label: 'logo (cache)', tone: 'good', reverse: true },
+        { edge: 'm-r', label: 'flood', tone: 'bad', count: 3 },
+        { edge: 'm-r', label: '429', tone: 'bad', reverse: true, delay: 1.2 },
+      ],
+      states: { mallory: 'bad', rp: 'good' },
+      metrics: [{ label: 'Page size', value: '120 → 30 KB', tone: 'good' }, { label: 'Limit', value: '50 / s per IP', tone: 'info' }],
+    },
+    {
+      title: 'Tell the app who the client is',
+      text: [
+        'Every request now reaches the API from the proxy\'s address, so the app would log the proxy, not Ana. The proxy adds <b>X-Forwarded-For</b>: 198.51.100.7 (or the standard <code>Forwarded</code> header).',
+        'The same box can spread requests across many copies of each app: see <a href="https://cfarfan.github.io/system-design-lessons/#/l/lb-algorithms/1">Spreading the load</a> in System Design.',
+      ],
+      focus: ['ana', 'rp', 'api', 'a-r', 'r-a'],
+      flows: [{ edge: 'a-r', label: 'GET /api/cart' }, { edge: 'r-a', label: '+ X-Forwarded-For', tone: 'info', delay: 0.8 }],
+      states: { api: 'good' },
+      callout: { node: 'api', text: 'X-Forwarded-For: 198.51.100.7', below: true },
+      takeaway: 'A reverse proxy acts for servers: one address, TLS, routing, caching and limits in one place.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'An app behind a reverse proxy logs every visitor as 10.0.0.2. What is the usual fix?',
+      options: ['Give each app its own public IP', 'Read the client address from the X-Forwarded-For (or Forwarded) header the proxy adds', 'Turn off TLS on the proxy', 'Use a forward proxy instead'],
+      answer: 1,
+      why: 'The app\'s TCP connection comes from the proxy. The proxy records the real client address in a header the app can trust, as long as only the proxy can reach the app.',
+    },
+    {
+      q: 'Which job fits a reverse proxy, not a forward proxy?',
+      options: ['Blocking employees from gaming sites', 'Routing /api to one service and / to another', 'Caching software updates for an office', 'Hiding which websites a laptop visits'],
+      answer: 1,
+      why: 'A reverse proxy sits in front of servers and decides which of them handles a request. The others are client-side jobs.',
+    },
+  ],
+  readMore: [
+    { title: 'RFC 7239: Forwarded HTTP extension', url: 'https://www.rfc-editor.org/rfc/rfc7239' },
+  ],
+});
