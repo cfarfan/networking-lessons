@@ -128,7 +128,7 @@ window.LESSONS.push({
   nodes: [
     { id: 'ana', label: 'Ana\'s phone', sub: 'voice call', kind: 'user', icon: 'mobile', x: 120, y: 270, w: 170 },
     { id: 'net', label: 'Internet', sub: 'best effort', kind: 'infra', icon: 'network', x: 450, y: 270, w: 170 },
-    { id: 'ben', label: 'Ben\'s phone', sub: 'plays the audio', kind: 'user', icon: 'phone', x: 820, y: 270, w: 180 },
+    { id: 'ben', label: 'Ben\'s phone', sub: 'plays the audio', kind: 'user', icon: 'mobile', x: 820, y: 270, w: 180 },
     { id: 'hdr', label: 'UDP header · 8 bytes', sub: 'src port · dst port · length · checksum', kind: 'note', x: 450, y: 450, w: 280, appear: 1 },
     { id: 'game', label: 'Game server', sub: '30 updates / s', kind: 'external', tag: 'server', icon: 'dice', x: 450, y: 90, w: 180, appear: 4 },
   ],
