@@ -236,7 +236,7 @@ window.LESSONS.push({
   ],
   edges: [
     { id: 'a-ap', from: 'ana', to: 'ap', label: 'frame', bend: -25 },
-    { id: 'ap-a', from: 'ap', to: 'ana', label: 'ACK', bend: -25, appear: 3 },
+    { id: 'ap-a', from: 'ap', to: 'ana', label: 'ACK', bend: -25, appear: 3, hide: 4 },
     { id: 'b-ap', from: 'ben', to: 'ap', label: 'frame', bend: 25 },
     { id: 'c-ap', from: 'crowd', to: 'ap', label: 'frames', appear: 5 },
   ],
@@ -312,7 +312,7 @@ window.LESSONS.push({
     {
       title: 'More talkers, less for each',
       text: [
-        'With all 20 laptops busy, more air goes to backoff, collisions and retries. A link rated 300 Mb/s may deliver ~150 Mb/s in total, so about 7 Mb/s each (rough figures).',
+        'With all 20 laptops busy, more air goes to backoff, collisions and retries. A link rated 300 Mbit/s may deliver ~150 Mbit/s in total, so about 7 Mbit/s each (rough figures).',
         'The air is <b>shared</b>: every new talker slows the others.',
       ],
       focus: ['ap', 'ana', 'ben', 'crowd', 'a-ap', 'b-ap', 'c-ap'],
@@ -323,7 +323,7 @@ window.LESSONS.push({
       ],
       states: { ap: 'warn' },
       subs: { ana: 'waiting its turn', ben: 'waiting its turn' },
-      metrics: [{ label: 'Link rate', value: '300 Mb/s', tone: 'info' }, { label: 'Real total', value: '~150 Mb/s', tone: 'warn' }, { label: 'Per laptop', value: '~7 Mb/s', tone: 'bad' }],
+      metrics: [{ label: 'Link rate', value: '300 Mbit/s', tone: 'info' }, { label: 'Real total', value: '~150 Mbit/s', tone: 'warn' }, { label: 'Per laptop', value: '~7 Mbit/s', tone: 'bad' }],
       takeaway: 'Wi-Fi speed is shared airtime: the more radios talk, the smaller each one\'s share.',
     },
   ],
