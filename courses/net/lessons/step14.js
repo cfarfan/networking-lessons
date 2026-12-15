@@ -12,7 +12,7 @@ window.LESSONS.push({
     { id: 'nas', label: 'Home NAS', sub: 'SSH on port 22', kind: 'data', icon: 'database', x: 117, y: 445, w: 170, appear: 4 },
     { id: 'fw', label: 'Home router', sub: 'out: allow · in: deny', kind: 'infra', icon: 'shield', tag: 'firewall', x: 480, y: 250, w: 220 },
     { id: 'table', label: 'Connection table', sub: '(empty)', kind: 'data', icon: 'table', x: 480, y: 465, w: 260, appear: 1 },
-    { id: 'shop', label: 'shop.example', sub: '203.0.113.10:443', kind: 'external', icon: 'globe', x: 830, y: 100, w: 200 },
+    { id: 'shop', label: 'shop.example', sub: '203.0.113.10:443', kind: 'service', icon: 'globe', x: 830, y: 100, w: 200 },
     { id: 'office', label: 'Ana at work', sub: '192.0.2.10', kind: 'user', icon: 'building', x: 830, y: 280, w: 200, appear: 4 },
     { id: 'mallory', label: 'Mallory', sub: '198.51.100.66', kind: 'user', tag: 'attacker', icon: 'mask', x: 830, y: 460, w: 200, appear: 3 },
   ],

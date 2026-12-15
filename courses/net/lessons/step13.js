@@ -212,7 +212,7 @@ window.LESSONS.push({
     { id: 'staff', label: 'Office staff', sub: '200 people', kind: 'user', icon: 'users', x: 105, y: 290, w: 170 },
     { id: 'proxy', label: 'Forward proxy', sub: 'acts for the staff', kind: 'infra', icon: 'shield', x: 470, y: 290, w: 200 },
     { id: 'news', label: 'news.example', sub: 'plain HTTP', kind: 'external', icon: 'globe', x: 820, y: 105, w: 200 },
-    { id: 'shop', label: 'shop.example', sub: 'HTTPS', kind: 'external', icon: 'lock', x: 820, y: 290, w: 200 },
+    { id: 'shop', label: 'shop.example', sub: 'HTTPS', kind: 'service', icon: 'lock', x: 820, y: 290, w: 200 },
     { id: 'games', label: 'games.example', sub: 'blocked by policy', kind: 'external', icon: 'globe', x: 820, y: 470, w: 200, appear: 2, hide: 5 },
     { id: 'ca', label: 'Office CA', sub: 'installed on all laptops', kind: 'data', icon: 'key', x: 470, y: 470, w: 230, appear: 4, hide: 5 },
     { id: 'git', label: 'git.example', sub: 'SSH on port 22', kind: 'external', icon: 'terminal', x: 820, y: 470, w: 200, appear: 5 },

@@ -245,7 +245,7 @@ window.LESSONS.push({
   summary: 'Ana\'s laptop in Lima opens a TCP connection to a server in Virginia, 120 ms away: three segments, one round trip, before a single byte of data.',
   nodes: [
     { id: 'ana', label: 'Ana\'s laptop', sub: 'Lima', kind: 'user', icon: 'laptop', x: 150, y: 270, w: 180 },
-    { id: 'srv', label: 'shop.example', sub: 'Virginia · :443', kind: 'external', tag: 'server', icon: 'server', x: 810, y: 270, w: 190 },
+    { id: 'srv', label: 'shop.example', sub: 'Virginia · :443', kind: 'service', icon: 'server', x: 810, y: 270, w: 190 },
     { id: 'tl', label: 'Timeline', sub: 't = 0 ms', kind: 'note', x: 480, y: 460, w: 230 },
   ],
   edges: [

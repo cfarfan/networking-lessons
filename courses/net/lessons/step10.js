@@ -6,7 +6,7 @@ window.LESSONS.push({
   summary: 'Ana\'s browser asks shop.example for /products: a request line and headers go out, a status code, headers and a body come back, and one slow reply holds up the next.',
   nodes: [
     { id: 'br', label: 'Ana\'s browser', sub: 'shop.example', kind: 'user', icon: 'laptop', x: 130, y: 200, w: 190 },
-    { id: 'srv', label: 'shop.example', sub: 'web server · :443', kind: 'external', tag: 'server', icon: 'server', x: 820, y: 200, w: 200 },
+    { id: 'srv', label: 'shop.example', sub: 'web server · :443', kind: 'service', icon: 'server', x: 820, y: 200, w: 200 },
     { id: 'codes', label: 'Status codes', sub: '2xx ok · 3xx look elsewhere · 4xx client error · 5xx server error', kind: 'note', x: 480, y: 450, w: 440, appear: 2 },
   ],
   edges: [
@@ -251,7 +251,7 @@ window.LESSONS.push({
   summary: 'A product page needs 40 small images: HTTP/2 sends all 40 requests at once as streams on one TCP connection, compresses repeated headers, but stalls every stream when one TCP packet is lost.',
   nodes: [
     { id: 'br', label: 'Ana\'s browser', sub: 'needs 40 images', kind: 'user', icon: 'laptop', x: 130, y: 200, w: 190 },
-    { id: 'srv', label: 'shop.example', sub: 'HTTP/2 server', kind: 'external', tag: 'server', icon: 'server', x: 820, y: 200, w: 200 },
+    { id: 'srv', label: 'shop.example', sub: 'HTTP/2 server', kind: 'service', icon: 'server', x: 820, y: 200, w: 200 },
     { id: 'hp', label: 'HPACK table', sub: 'user-agent, cookie, accept… (stored once)', kind: 'note', x: 480, y: 450, w: 300, appear: 3 },
   ],
   edges: [
@@ -368,7 +368,7 @@ window.LESSONS.push({
     { id: 'ph', label: 'Ana\'s phone', sub: 'HTTP/3', kind: 'user', icon: 'mobile', x: 120, y: 270, w: 180 },
     { id: 'wifi', label: 'Café Wi-Fi', sub: 'phone is 192.0.2.44', kind: 'infra', tag: 'network', icon: 'network', x: 450, y: 110, w: 240 },
     { id: 'lte', label: '4G network', sub: 'phone is 198.51.100.77', kind: 'infra', tag: 'network', icon: 'wave', x: 450, y: 440, w: 240, appear: 4 },
-    { id: 'srv', label: 'shop.example', sub: 'QUIC · UDP 443', kind: 'external', tag: 'server', icon: 'server', x: 820, y: 270, w: 190 },
+    { id: 'srv', label: 'shop.example', sub: 'QUIC · UDP 443', kind: 'service', icon: 'server', x: 820, y: 270, w: 190 },
   ],
   edges: [
     { id: 'p-w', from: 'ph', to: 'wifi', label: 'UDP' },
