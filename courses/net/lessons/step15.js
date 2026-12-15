@@ -106,3 +106,110 @@ window.LESSONS.push({
     { title: 'Performance: bandwidth and latency', url: 'https://book.systemsapproach.org/foundation/performance.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'packet-capture',
+  step: 15,
+  title: 'Reading a packet capture',
+  summary: 'An API call that should take 0.2 s takes 1.6 s; a capture line by line shows a healthy handshake, a fast server, and three retransmissions on a lossy link.',
+  nodes: [
+    { id: 'app', label: 'Ana\'s app', sub: '198.51.100.7', kind: 'user', icon: 'laptop', x: 105, y: 160, w: 170 },
+    { id: 'net', label: 'Network path', sub: '35 ms round trip', kind: 'infra', icon: 'network', x: 480, y: 160, w: 180 },
+    { id: 'api', label: 'api.shop.example', sub: '203.0.113.20:443', kind: 'service', icon: 'server', x: 850, y: 160, w: 200 },
+    { id: 'cap', label: 'tcpdump -i wlan0 port 443', sub: '0.000 → SYN · 0.035 ← SYN-ACK · 0.035 → ACK', kind: 'note', x: 480, y: 380, w: 640 },
+  ],
+  edges: [
+    { id: 'a-n', from: 'app', to: 'net' },
+    { id: 'n-s', from: 'net', to: 'api' },
+  ],
+  steps: [
+    {
+      title: 'Lines 1–3: the handshake',
+      text: [
+        'Ana captures her slow call with tcpdump. Each line is one packet: a timestamp, a direction, and what it carried.',
+        'SYN out, SYN-ACK back 35 ms later, ACK out. That gap is the <b>round-trip time</b>: the path works and isn\'t slow.',
+      ],
+      focus: ['app', 'net', 'api', 'cap', 'a-n', 'n-s'],
+      flows: [
+        { edge: 'a-n', label: 'SYN' }, { edge: 'n-s', label: 'SYN', delay: 0.4 },
+        { edge: 'n-s', label: 'SYN-ACK', tone: 'good', reverse: true, delay: 1.0 }, { edge: 'a-n', label: 'SYN-ACK', tone: 'good', reverse: true, delay: 1.4 },
+      ],
+      metrics: [{ label: 'RTT', value: '35 ms', tone: 'good' }],
+    },
+    {
+      title: 'Lines 4–6: TLS, then sealed data',
+      text: [
+        'Next come ClientHello and ServerHello: the TLS handshake, one more round trip.',
+        'After that, the GET travels as <b>Application Data</b>. The capture shows its size and timing, never its path or headers, unless you give Wireshark the session keys.',
+      ],
+      focus: ['app', 'net', 'api', 'cap', 'a-n', 'n-s'],
+      flows: [
+        { edge: 'a-n', label: 'ClientHello' }, { edge: 'n-s', label: 'ClientHello', delay: 0.4 },
+        { edge: 'n-s', label: 'ServerHello', tone: 'good', reverse: true, delay: 1.0 }, { edge: 'a-n', label: 'ServerHello', tone: 'good', reverse: true, delay: 1.4 },
+      ],
+      subs: { cap: '0.036 → ClientHello · 0.071 ← ServerHello · 0.110 → App Data 412 B' },
+    },
+    {
+      title: 'Line 7: the server got the request',
+      text: [
+        'At 0.145 s the server\'s <b>ACK</b> for the GET arrives. That is proof the request reached the server; the network didn\'t lose it.',
+        'The server starts sending its answer at 0.180 s. It took only about 50 ms to work it out.',
+      ],
+      focus: ['app', 'net', 'api', 'cap', 'a-n', 'n-s'],
+      flows: [
+        { edge: 'a-n', label: 'GET (sealed)' }, { edge: 'n-s', label: 'GET (sealed)', delay: 0.4 },
+        { edge: 'n-s', label: 'ACK', tone: 'good', reverse: true, delay: 1.0 }, { edge: 'a-n', label: 'ACK', tone: 'good', reverse: true, delay: 1.4 },
+      ],
+      states: { api: 'good' },
+      subs: { cap: '0.145 ← ACK · 0.180 ← App Data 1,380 B (response)' },
+      metrics: [{ label: 'Server time', value: '~50 ms', tone: 'good' }],
+    },
+    {
+      title: 'Lines 8–10: the same packet, three more times',
+      text: [
+        'The response never reaches Ana: the Wi-Fi drops it. With no ACK, the server waits and sends it again, then again. Wireshark flags each as <b>[TCP Retransmission]</b>.',
+        'The waits double, 200, 400, 800 ms: TCP\'s retransmission timer backing off. The fourth copy finally arrives at 1.58 s.',
+      ],
+      focus: ['net', 'api', 'cap', 'n-s', 'a-n'],
+      flows: [
+        { edge: 'n-s', label: 'data (lost)', tone: 'bad', reverse: true },
+        { edge: 'n-s', label: 'retransmit', tone: 'bad', reverse: true, delay: 0.7 },
+        { edge: 'n-s', label: 'retransmit', tone: 'bad', reverse: true, delay: 1.4 },
+        { edge: 'a-n', label: 'finally', tone: 'good', reverse: true, delay: 2.2 },
+      ],
+      states: { net: 'bad' },
+      subs: { net: 'Wi-Fi dropping packets', cap: '0.380 · 0.780 · 1.580 ← [TCP Retransmission]' },
+      metrics: [{ label: 'Retransmissions', value: '3', tone: 'bad' }, { label: 'Time lost', value: '1.4 s', tone: 'bad' }],
+    },
+    {
+      title: 'Verdict: the link, not the server',
+      text: [
+        'Read together, the lines tell the story: fast handshake, fast server, a response lost three times on the way back.',
+        'The fix is the Wi-Fi, not the code. A <b>packet capture</b> lets you prove which layer is guilty instead of guessing.',
+      ],
+      focus: ['app', 'net', 'api', 'cap', 'a-n', 'n-s'],
+      flows: [{ edge: 'n-s', label: 'response', tone: 'good', reverse: true }, { edge: 'a-n', label: 'response', tone: 'good', reverse: true, delay: 0.5 }],
+      states: { net: 'bad', api: 'good', app: 'good' },
+      subs: { cap: 'total 1.6 s = 0.2 s of work + 1.4 s of retransmission timeouts' },
+      metrics: [{ label: 'Expected', value: '0.2 s', tone: 'good' }, { label: 'Measured', value: '1.6 s', tone: 'bad' }],
+      takeaway: 'In a capture, look for the gaps: RTT on the handshake, server time after the request, retransmissions in between.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'In a capture, the server ACKs the request 30 ms after it was sent, but the first response byte arrives 4 s later with no retransmissions. Where is the problem?',
+      options: ['Packet loss on the network', 'The server or what it calls (database, other services)', 'The TLS handshake', 'DNS'],
+      answer: 1,
+      why: 'The quick ACK shows the request arrived; the long silence with no retransmissions means the server was busy working, not that packets were lost.',
+    },
+    {
+      q: 'Why can\'t you see the URL of an HTTPS request in a plain packet capture?',
+      options: ['tcpdump drops HTTP headers', 'It travels inside TLS as encrypted Application Data', 'URLs are sent over UDP', 'The URL is only in the DNS query'],
+      answer: 1,
+      why: 'After the TLS handshake everything, including method, path and headers, is encrypted. You see sizes and timing only, unless you load the session keys.',
+    },
+  ],
+  readMore: [
+    { title: 'Network architecture', url: 'https://book.systemsapproach.org/foundation/architecture.html' },
+  ],
+});
