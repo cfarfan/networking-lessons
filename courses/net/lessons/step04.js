@@ -123,3 +123,128 @@ window.LESSONS.push({
     { title: 'Routing', url: 'https://book.systemsapproach.org/internetworking/routing.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'link-state',
+  step: 4,
+  title: 'Link state: everyone gets the map',
+  summary: 'Five routers flood the costs of their own links until each has the same map, then each runs Dijkstra; when a link fails they re-flood and recompute within moments.',
+  nodes: [
+    { id: 'a', label: 'Router A', sub: 'knows: B 2, C 5', kind: 'infra', icon: 'route', x: 120, y: 280, w: 170 },
+    { id: 'b', label: 'Router B', sub: 'knows: A, C, D', kind: 'infra', icon: 'route', x: 370, y: 100, w: 170 },
+    { id: 'c', label: 'Router C', sub: 'knows: A, B, E', kind: 'infra', icon: 'route', x: 370, y: 450, w: 170 },
+    { id: 'd', label: 'Router D', sub: 'knows: B, E', kind: 'infra', icon: 'route', x: 640, y: 100, w: 170 },
+    { id: 'e', label: 'Router E', sub: 'knows: C, D', kind: 'infra', icon: 'route', x: 850, y: 280, w: 170 },
+  ],
+  edges: [
+    { id: 'ab', from: 'a', to: 'b', label: '2', oneway: false },
+    { id: 'ac', from: 'a', to: 'c', label: '5', oneway: false },
+    { id: 'bc', from: 'b', to: 'c', label: '1', oneway: false },
+    { id: 'bd', from: 'b', to: 'd', label: '3', oneway: false, hide: 4 },
+    { id: 'de', from: 'd', to: 'e', label: '2', oneway: false },
+    { id: 'ce', from: 'c', to: 'e', label: '6', oneway: false },
+  ],
+  steps: [
+    {
+      title: 'Each router knows its own links',
+      text: [
+        'Five routers in one company network. Each link has a <b>cost</b>, set by the admin: lower means faster or cheaper.',
+        'At first, each router only knows its own links. Router A knows: B at cost 2, C at cost 5.',
+      ],
+      focus: ['a', 'b', 'c', 'ab', 'ac'],
+      states: { a: 'pulse' },
+      metrics: [{ label: 'Routers', value: '5', tone: 'info' }, { label: 'Links', value: '6', tone: 'info' }],
+    },
+    {
+      title: 'Flood your links to everyone',
+      text: [
+        'Each router packs its links into a <b>link-state advertisement</b> (LSA) and sends it to its neighbors, who pass it on unchanged to theirs.',
+        'A\'s LSA "A–B 2, A–C 5" reaches every router within milliseconds.',
+      ],
+      focus: ['a', 'b', 'c', 'd', 'e', 'ab', 'ac', 'bd', 'ce'],
+      flows: [
+        { edge: 'ab', label: 'A\'s LSA', tone: 'info' },
+        { edge: 'ac', tone: 'info' },
+        { edge: 'bd', tone: 'info', delay: 1.2 },
+        { edge: 'ce', tone: 'info', delay: 1.2 },
+      ],
+      states: { b: 'pulse', c: 'pulse', d: 'pulse', e: 'pulse' },
+    },
+    {
+      title: 'Everyone has the same map',
+      text: [
+        'Once every router\'s LSA has spread, all five hold the same <b>link-state database</b>: 5 routers, 6 links, every cost.',
+        'Unlike distance vector, nobody relies on a neighbor\'s opinion; each sees the whole picture.',
+      ],
+      states: { a: 'good', b: 'good', c: 'good', d: 'good', e: 'good' },
+      subs: { a: 'map: 5 routers, 6 links', b: 'map: 5 routers, 6 links', c: 'map: 5 routers, 6 links', d: 'map: 5 routers, 6 links', e: 'map: 5 routers, 6 links' },
+      takeaway: 'Link state: share facts about your links, and let everyone compute.',
+    },
+    {
+      title: 'Each runs Dijkstra on the map',
+      text: [
+        'Router A runs <b>Dijkstra\'s algorithm</b>: grow the cheapest paths outward from itself. To reach E: A–B–D–E costs 2 + 3 + 2 = 7, cheaper than A–B–C–E (9) or A–C–E (11).',
+        'A sends packets for E to B. Each router computes its own tree the same way.',
+      ],
+      focus: ['a', 'b', 'd', 'e', 'ab', 'bd', 'de'],
+      flows: [
+        { edge: 'ab', label: 'to E', tone: 'good' },
+        { edge: 'bd', tone: 'good', delay: 1.1 },
+        { edge: 'de', tone: 'good', delay: 2.2 },
+      ],
+      states: { e: 'good' },
+      subs: { a: 'to E: via B · cost 7' },
+      metrics: [{ label: 'A → E', value: 'cost 7', tone: 'good' }],
+    },
+    {
+      title: 'A link fails: flood again',
+      text: [
+        'The B–D link goes down. B and D notice within a second and flood new LSAs without that link.',
+        'Every router updates its map and reruns Dijkstra. There is no slow back-and-forth: the facts arrive and the math is redone. This fast recovery is called <b>convergence</b>.',
+      ],
+      focus: ['a', 'b', 'c', 'd', 'e', 'ab', 'bc', 'de', 'ce'],
+      flows: [
+        { edge: 'ab', label: 'B–D down', tone: 'warn', reverse: true },
+        { edge: 'bc', tone: 'warn' },
+        { edge: 'de', label: 'B–D down', tone: 'warn' },
+        { edge: 'ce', tone: 'warn', reverse: true, delay: 1.1 },
+      ],
+      states: { b: 'warn', d: 'warn' },
+      subs: { a: 'map: 5 routers, 5 links', b: 'map: 5 routers, 5 links', c: 'map: 5 routers, 5 links', d: 'map: 5 routers, 5 links', e: 'map: 5 routers, 5 links' },
+    },
+    {
+      title: 'A new best path, in moments',
+      text: [
+        'A\'s new shortest path to E is A–B–C–E: 2 + 1 + 6 = 9. Traffic shifts over as soon as the new LSAs land.',
+        'This is how <b>OSPF</b> works inside most company and ISP networks.',
+      ],
+      focus: ['a', 'b', 'c', 'e', 'ab', 'bc', 'ce'],
+      flows: [
+        { edge: 'ab', label: 'to E', tone: 'good' },
+        { edge: 'bc', tone: 'good', delay: 1.1 },
+        { edge: 'ce', tone: 'good', delay: 2.2 },
+      ],
+      states: { a: 'good', e: 'good' },
+      subs: { a: 'to E: via B · cost 9' },
+      metrics: [{ label: 'A → E', value: 'cost 9', tone: 'good' }, { label: 'Recovery', value: '< 1 s typical', tone: 'good' }],
+      takeaway: 'Flood link facts, compute shortest paths locally, reflood on change: fast and loop-free once maps agree.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'What does a link-state router send in its advertisements?',
+      options: ['Its distance to every destination', 'The cost of each of its own links, flooded to every router', 'Its full routing table, to neighbors only', 'Only the shortest path it computed'],
+      answer: 1,
+      why: 'Each router describes just its own links; flooding gets that to everyone, and each builds the full map and runs Dijkstra itself.',
+    },
+    {
+      q: 'Links: A–B 1, B–E 8, A–C 4, C–E 3. What is A\'s cheapest path to E?',
+      options: ['A–B–E, cost 9', 'A–C–E, cost 7', 'A–B–C–E', 'They cost the same'],
+      answer: 1,
+      why: 'A–C–E = 4 + 3 = 7 beats A–B–E = 1 + 8 = 9. Dijkstra compares total path cost, not the first hop.',
+    },
+  ],
+  readMore: [
+    { title: 'Routing', url: 'https://book.systemsapproach.org/internetworking/routing.html' },
+  ],
+});
