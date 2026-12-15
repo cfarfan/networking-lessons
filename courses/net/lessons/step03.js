@@ -125,7 +125,7 @@ window.LESSONS.push({
       title: 'An IP address, but no MAC',
       text: [
         'Ana\'s laptop wants to send a packet to the internet, so it goes to the gateway <code>192.168.1.1</code>.',
-        'But on the link, frames are addressed by MAC. The laptop needs the router\'s MAC address, and its cache is empty.',
+        'But on the link, frames are addressed by MAC. The laptop needs the router\'s <b>MAC address</b>, and its cache is empty.',
       ],
       focus: ['ana', 'cache', 'rtr', 'a-c'],
       states: { cache: 'warn' },
@@ -207,10 +207,10 @@ window.LESSONS.push({
   ],
   quiz: [
     {
-      q: 'Ana\'s laptop sends a packet to 8.8.8.8. Whose MAC address does it ARP for?',
-      options: ['8.8.8.8\'s', 'The default gateway\'s', 'The DNS server\'s', 'Its own'],
+      q: 'Ana\'s laptop sends a packet to shop.example at 203.0.113.10. Whose MAC address does it ARP for?',
+      options: ['203.0.113.10\'s', 'The default gateway\'s', 'The DNS server\'s', 'Its own'],
       answer: 1,
-      why: '8.8.8.8 is not on her subnet, so the frame goes to the next hop, the gateway. ARP only resolves addresses on the local link.',
+      why: '203.0.113.10 is not on her subnet, so the frame goes to the next hop, the gateway. ARP only resolves addresses on the local link.',
     },
     {
       q: 'Why can Mallory poison Ana\'s ARP cache?',
