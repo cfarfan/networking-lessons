@@ -123,3 +123,120 @@ window.LESSONS.push({
     { title: 'RFC 9438: CUBIC', url: 'https://www.rfc-editor.org/rfc/rfc9438' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'bufferbloat',
+  step: 8,
+  title: 'Bufferbloat: when big queues hurt',
+  summary: 'A photo upload fills an oversized home-router buffer: the upload gets no faster, but every packet waits 600 ms and the video call falls apart, until AQM keeps the queue short.',
+  nodes: [
+    { id: 'lap', label: 'Laptop', sub: 'uploads 2 GB of photos', kind: 'user', icon: 'laptop', x: 120, y: 110, w: 210, appear: 1 },
+    { id: 'ph', label: 'Ana\'s phone', sub: 'video call', kind: 'user', icon: 'mobile', x: 120, y: 400, w: 210 },
+    { id: 'rtr', label: 'Home router', sub: 'queue: empty', kind: 'infra', tag: 'router', icon: 'queue', x: 480, y: 260, w: 220 },
+    { id: 'net', label: 'Internet', sub: 'cloud · call peer', kind: 'external', icon: 'globe', x: 840, y: 260, w: 180 },
+    { id: 'aqm', label: 'AQM: CoDel', sub: 'drop if packets wait > 5 ms', kind: 'note', x: 480, y: 460, w: 240, appear: 4 },
+  ],
+  edges: [
+    { id: 'l-r', from: 'lap', to: 'rtr', label: 'photos', appear: 1 },
+    { id: 'p-r', from: 'ph', to: 'rtr', label: 'call' },
+    { id: 'r-n', from: 'rtr', to: 'net', label: 'uplink 10 Mbit/s' },
+  ],
+  steps: [
+    {
+      title: 'A quiet network: 20 ms',
+      text: [
+        'Ana is on a video call over her home connection, which uploads at 10 Mbit/s. Packets go straight through the router\'s <b>queue</b> because it is empty.',
+        'Round trip time: 20 ms. The call is smooth.',
+      ],
+      focus: ['ph', 'rtr', 'net', 'p-r', 'r-n'],
+      flows: [
+        { edge: 'p-r', label: 'video', tone: 'good' },
+        { edge: 'r-n', label: 'video', tone: 'good', delay: 0.8 },
+      ],
+      states: { ph: 'good' },
+      metrics: [{ label: 'RTT', value: '20 ms', tone: 'good' }, { label: 'Uplink', value: '10 Mbit/s', tone: 'info' }],
+    },
+    {
+      title: 'An upload fills the link',
+      text: [
+        'Someone starts uploading 2 GB of photos. TCP grows its window until it has more data in flight than the uplink can carry.',
+        'The extra waits in the router: a <b>standing queue</b> forms.',
+      ],
+      focus: ['lap', 'rtr', 'net', 'l-r', 'r-n'],
+      flows: [
+        { edge: 'l-r', label: 'photos', count: 4 },
+        { edge: 'r-n', label: 'photos', delay: 1, count: 2 },
+      ],
+      subs: { rtr: 'queue: growing' },
+      states: { rtr: 'warn' },
+      metrics: [{ label: 'Upload', value: '10 Mbit/s', tone: 'good' }],
+    },
+    {
+      title: 'A huge buffer: 600 ms of waiting',
+      text: [
+        'This router can buffer about 725 KB. At 10 Mbit/s that takes 580 ms to drain, and TCP only backs off when the buffer is full and a packet drops.',
+        'So the queue stays full: RTT jumps from 20 ms to 600 ms. That is <b>bufferbloat</b>.',
+      ],
+      focus: ['lap', 'rtr', 'net', 'l-r', 'r-n'],
+      flows: [
+        { edge: 'l-r', label: 'photos', count: 4 },
+        { edge: 'r-n', label: 'photos', delay: 1, count: 2 },
+      ],
+      subs: { rtr: 'queue: 725 KB = 580 ms' },
+      states: { rtr: 'bad' },
+      metrics: [{ label: 'RTT', value: '600 ms', tone: 'bad' }, { label: 'Upload', value: '10 Mbit/s', tone: 'good' }],
+    },
+    {
+      title: 'The call waits behind the photos',
+      text: [
+        'Ana\'s video packets join the same queue, behind 580 ms of photos. Her voice reaches the other side over half a second late and the picture freezes.',
+        'The upload got <b>no faster</b>; the big buffer only added delay for everyone.',
+      ],
+      focus: ['ph', 'lap', 'rtr', 'net', 'p-r', 'l-r', 'r-n'],
+      flows: [
+        { edge: 'l-r', label: 'photos', count: 3 },
+        { edge: 'p-r', label: 'video', tone: 'bad', delay: 0.5 },
+        { edge: 'r-n', label: 'video (late)', tone: 'bad', delay: 2.0 },
+      ],
+      states: { ph: 'bad', rtr: 'bad' },
+      subs: { ph: 'video call · frozen' },
+      callout: { node: 'ph', text: '"Can you hear me? …hello?"', below: true },
+      metrics: [{ label: 'Call delay', value: '+580 ms', tone: 'bad' }],
+    },
+    {
+      title: 'AQM: drop early, keep the queue short',
+      text: [
+        '<b>Active queue management</b> drops (or marks) packets before the buffer is full. CoDel acts once packets have waited over 5 ms for longer than 100 ms.',
+        'The upload backs off a little, the queue stays a few ms deep, and the call is smooth again at full upload speed.',
+      ],
+      focus: ['ph', 'lap', 'rtr', 'net', 'aqm', 'p-r', 'l-r', 'r-n'],
+      flows: [
+        { edge: 'l-r', label: 'photos', tone: 'good', count: 2 },
+        { edge: 'p-r', label: 'video', tone: 'good', delay: 0.4 },
+        { edge: 'r-n', label: 'mixed', tone: 'good', delay: 1.2, count: 2 },
+      ],
+      subs: { rtr: 'queue: ~5 ms', ph: 'video call · smooth' },
+      states: { ph: 'good', rtr: 'good', aqm: 'pulse' },
+      metrics: [{ label: 'RTT', value: '~25 ms', tone: 'good' }, { label: 'Upload', value: '10 Mbit/s', tone: 'good' }],
+      takeaway: 'A full queue adds delay, not speed. Keep queues short and drop early.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'An uplink of 20 Mbit/s sits behind a router that holds 2.5 MB of queued data. Roughly how much delay does a full queue add?',
+      options: ['About 1 second', 'About 125 ms', 'About 10 ms', 'None, the link is fast'],
+      answer: 0,
+      why: '2.5 MB = 20 Mbit; at 20 Mbit/s that takes 1 s to drain. Every packet in line waits that long.',
+    },
+    {
+      q: 'Why does a bigger router buffer not make the upload faster?',
+      options: ['The link rate caps throughput; extra buffer only holds packets longer', 'Bigger buffers drop more packets', 'TCP ignores buffers'],
+      answer: 0,
+      why: 'Once the link is busy all the time, throughput equals the link rate. A deeper queue only lengthens the wait.',
+    },
+  ],
+  readMore: [
+    { title: 'Queuing disciplines', url: 'https://book.systemsapproach.org/congestion/queuing.html' },
+    { title: 'Congestion avoidance', url: 'https://book.systemsapproach.org/congestion/avoidance.html' },
+  ],
+});
