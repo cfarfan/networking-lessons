@@ -108,7 +108,7 @@ window.LESSONS.push({
     {
       title: 'Four rounds, one chain',
       text: [
-        'DNS 20 ms, TCP 40 ms, TLS 40 ms, HTTP 120 ms. More than half the wait is <b>round trips</b> before the page even starts.',
+        'DNS 20 ms, TCP 40 ms, TLS 40 ms, HTTP 120 ms. Almost half the wait, 100 of 220 ms, is <b>round trips</b> before the page even starts.',
         'This course opens up each piece: the links, the routers, the addresses and the protocols on top.',
       ],
       flows: [
