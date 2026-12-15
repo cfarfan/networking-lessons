@@ -323,8 +323,8 @@ window.LESSONS.push({
     {
       title: 'One lost packet stalls every stream',
       text: [
-        'The catch: under HTTP/2 is still one TCP byte stream. If one packet carrying image 7 is lost, TCP holds back every byte after it until the resend arrives.',
-        'Images 8 to 40 sit ready but undelivered: TCP <b>head-of-line blocking</b>.',
+        'The catch: under HTTP/2 there is still one TCP byte stream. If one packet of image 4 (stream 7) is lost, TCP holds back every byte after it until the resend arrives.',
+        'Frames for other images that already arrived sit undelivered: TCP <b>head-of-line blocking</b>.',
       ],
       focus: ['br', 'srv', 'res'],
       flows: [
