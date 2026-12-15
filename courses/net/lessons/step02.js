@@ -220,8 +220,8 @@ window.LESSONS.push({
   ],
   quiz: [
     {
-      q: 'Ports 1–2 are VLAN 10 and ports 3–4 are VLAN 20 on one switch. A device on port 3 sends a broadcast. Which ports get it?',
-      options: ['1, 2 and 4', 'Only 4', 'None', 'All five, including the trunk untagged'],
+      q: 'Ports 1–2 are VLAN 10 and ports 3–4 are VLAN 20 on one switch with no trunk. A device on port 3 sends a broadcast. Which ports get it?',
+      options: ['1, 2 and 4', 'Only 4', 'None', 'All of them, because broadcasts go everywhere'],
       answer: 1,
       why: 'A broadcast is flooded only inside its own VLAN. (If a trunk also carried VLAN 20, the router would get a tagged copy too.)',
     },
