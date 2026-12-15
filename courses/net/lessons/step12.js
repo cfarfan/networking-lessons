@@ -5,7 +5,7 @@ window.LESSONS.push({
   title: 'RPC vs REST, and what the network adds',
   summary: 'A checkout service charges a card through the payments service; a lost reply and a blind retry charge the customer twice, until an idempotency key makes retries safe.',
   nodes: [
-    { id: 'style', label: 'RPC: payments.Charge(881, $40)', sub: 'REST: POST /charges {order: 881}', kind: 'note', x: 470, y: 90, w: 340 },
+    { id: 'style', label: 'RPC: payments.Charge(881, 40)', sub: 'REST: POST /charges {order: 881}', kind: 'note', x: 470, y: 90, w: 340 },
     { id: 'checkout', label: 'Checkout service', sub: 'order 881 · $40', kind: 'service', icon: 'cart', x: 140, y: 300, w: 210 },
     { id: 'pay', label: 'Payments service', sub: 'charges cards', kind: 'service', icon: 'card', x: 800, y: 300, w: 210 },
     { id: 'db', label: 'Charges table', sub: 'empty', kind: 'data', icon: 'database', x: 800, y: 465, w: 210, appear: 1 },
@@ -67,17 +67,17 @@ window.LESSONS.push({
     {
       title: 'Retry with backoff, within a budget',
       text: [
-        'Retries should wait longer each time, about 100 ms, 200 ms, then 400 ms with some randomness, and stop after 3 tries. That is <b>backoff</b>.',
+        'Retries should wait longer each time, about 100 ms, 200 ms, then 400 ms with some randomness, and stop after 3 retries. That is <b>backoff</b>.',
         'It gives a struggling service room to recover instead of hammering it.',
       ],
       focus: ['checkout', 'pay', 'c-p', 'p-c'],
       flows: [
         { edge: 'c-p', label: 'try 1', tone: 'warn' },
-        { edge: 'c-p', label: 'try 2 (+200 ms)', tone: 'warn', delay: 1.0 },
+        { edge: 'c-p', label: 'try 2 (+100 ms)', tone: 'warn', delay: 1.0 },
         { edge: 'p-c', label: 'ok', tone: 'good', delay: 2.2 },
       ],
       states: { checkout: 'good', pay: 'good' },
-      metrics: [{ label: 'Backoff', value: '100 → 200 → 400 ms', tone: 'info' }, { label: 'Max tries', value: '3', tone: 'info' }],
+      metrics: [{ label: 'Backoff', value: '100 → 200 → 400 ms', tone: 'info' }, { label: 'Max retries', value: '3', tone: 'info' }],
       takeaway: 'A remote call can time out, fail halfway or run twice: set timeouts, retry with backoff, and make retries idempotent.',
     },
   ],
