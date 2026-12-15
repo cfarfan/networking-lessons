@@ -126,7 +126,7 @@ window.LESSONS.push({
   id: 'page-load-rtts',
   step: 10,
   title: 'Counting round trips in a page load',
-  summary: 'A cold load of shop.example at 100 ms RTT spends 400 ms on DNS, TCP, TLS and the HTML request before any content arrives; a nearby CDN edge cuts that to tens of milliseconds.',
+  summary: 'A cold load of shop.example at 100 ms RTT spends 400 ms on DNS, TCP, TLS and the HTML request before any content arrives; a nearby CDN edge cuts the TCP, TLS and HTML trips from 300 ms to 30 ms.',
   nodes: [
     { id: 'ana', label: 'Ana\'s browser', sub: 'cold: no cache', kind: 'user', icon: 'laptop', x: 130, y: 270, w: 190 },
     { id: 'dns', label: 'DNS resolver', sub: 'shop.example?', kind: 'service', tag: 'DNS', icon: 'search', x: 480, y: 90, w: 190 },
