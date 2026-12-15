@@ -243,3 +243,118 @@ window.LESSONS.push({
     { title: 'Traditional applications (HTTP)', url: 'https://book.systemsapproach.org/applications/traditional.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'http2',
+  step: 10,
+  title: 'HTTP/2: many requests on one connection',
+  summary: 'A product page needs 40 small images: HTTP/2 sends all 40 requests at once as streams on one TCP connection, compresses repeated headers, but stalls every stream when one TCP packet is lost.',
+  nodes: [
+    { id: 'br', label: 'Ana\'s browser', sub: 'needs 40 images', kind: 'user', icon: 'laptop', x: 130, y: 200, w: 190 },
+    { id: 'srv', label: 'shop.example', sub: 'HTTP/2 server', kind: 'external', tag: 'server', icon: 'server', x: 820, y: 200, w: 200 },
+    { id: 'hp', label: 'HPACK table', sub: 'user-agent, cookie, accept… (stored once)', kind: 'note', x: 480, y: 450, w: 300, appear: 3 },
+  ],
+  edges: [
+    { id: 'req', from: 'br', to: 'srv', label: '6 connections', bend: -70 },
+    { id: 'res', from: 'srv', to: 'br', label: 'images', bend: -70 },
+  ],
+  steps: [
+    {
+      title: 'HTTP/1.1: 40 images, 7 rounds',
+      text: [
+        'A product page lists 40 small images. Over HTTP/1.1 the browser can have 6 requests in flight, one per connection, so it needs 7 rounds.',
+        'At 100 ms RTT that is about 700 ms of mostly <b>waiting</b> (toy: tiny images, no server time).',
+      ],
+      focus: ['br', 'srv', 'req', 'res'],
+      flows: [
+        { edge: 'req', label: '6 requests', count: 3 },
+        { edge: 'res', label: '6 images', tone: 'warn', delay: 1.6, count: 3 },
+      ],
+      metrics: [{ label: 'Rounds', value: '7', tone: 'bad' }, { label: 'Time', value: '~700 ms', tone: 'bad' }],
+    },
+    {
+      title: 'One connection, many streams',
+      text: [
+        'HTTP/2 uses one TCP connection and gives each request its own <b>stream</b>, numbered 1, 3, 5… (odd numbers for the client).',
+        'All 40 requests go out at once, without waiting for any reply.',
+      ],
+      focus: ['br', 'srv', 'req'],
+      flows: [
+        { edge: 'req', label: 'stream 1' },
+        { edge: 'req', label: 'stream 3', delay: 0.5 },
+        { edge: 'req', label: 'stream 5', delay: 1.0 },
+        { edge: 'req', label: '… stream 79', delay: 1.5 },
+      ],
+      labels: { req: '1 connection' },
+      subs: { br: '40 streams open' },
+      metrics: [{ label: 'Connections', value: '1', tone: 'good' }, { label: 'Requests in flight', value: '40', tone: 'good' }],
+    },
+    {
+      title: 'Binary frames, interleaved',
+      text: [
+        'Everything travels as binary <b>frames</b>: HEADERS and DATA, each tagged with its stream number. The server interleaves frames from many images on the same connection.',
+        'All 40 arrive in about one round trip plus transfer time.',
+      ],
+      focus: ['br', 'srv', 'res', 'req'],
+      flows: [
+        { edge: 'res', label: 'DATA s1', tone: 'good' },
+        { edge: 'res', label: 'DATA s7', tone: 'good', delay: 0.3 },
+        { edge: 'res', label: 'DATA s3', tone: 'good', delay: 0.6 },
+        { edge: 'res', label: 'DATA s5', tone: 'good', delay: 0.9 },
+      ],
+      states: { br: 'good' },
+      subs: { br: '40 images loaded' },
+      metrics: [{ label: 'Time', value: '~100 ms + transfer', tone: 'good' }],
+    },
+    {
+      title: 'HPACK: send repeated headers once',
+      text: [
+        'Each request repeats the same headers: user-agent, cookies, accept. That can be 700 bytes, 40 times over.',
+        '<b>HPACK</b> keeps a table on both ends: a header seen before is sent as a short index, so most requests shrink to a few dozen bytes.',
+      ],
+      focus: ['hp', 'req', 'br', 'srv'],
+      flows: [
+        { edge: 'req', label: '700 B (first)', tone: 'warn' },
+        { edge: 'req', label: '~30 B', tone: 'good', delay: 0.6, count: 3 },
+      ],
+      states: { hp: 'pulse' },
+      metrics: [{ label: 'First request', value: '~700 B', tone: 'warn' }, { label: 'Later ones', value: '~30 B', tone: 'good' }],
+    },
+    {
+      title: 'One lost packet stalls every stream',
+      text: [
+        'The catch: under HTTP/2 is still one TCP byte stream. If one packet carrying image 7 is lost, TCP holds back every byte after it until the resend arrives.',
+        'Images 8 to 40 sit ready but undelivered: TCP <b>head-of-line blocking</b>.',
+      ],
+      focus: ['br', 'srv', 'res'],
+      flows: [
+        { edge: 'res', label: 's7 lost', tone: 'bad' },
+        { edge: 'res', label: 's9 held', tone: 'warn', delay: 0.4 },
+        { edge: 'res', label: 's11 held', tone: 'warn', delay: 0.8 },
+      ],
+      states: { br: 'bad' },
+      subs: { br: 'waiting for 1 resend' },
+      callout: { node: 'br', text: 'TCP: bytes after the gap wait', below: true },
+      metrics: [{ label: 'Streams blocked', value: 'all', tone: 'bad' }, { label: 'Extra wait', value: '≥ 1 RTT', tone: 'bad' }],
+      takeaway: 'HTTP/2 fixed head-of-line blocking in HTTP, not in TCP underneath.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Why can HTTP/2 send 40 requests at once on one connection while HTTP/1.1 cannot?',
+      options: ['HTTP/2 uses UDP', 'Each request is a separate stream whose frames carry a stream ID, so replies can interleave', 'HTTP/2 servers are faster'],
+      answer: 1,
+      why: 'Stream IDs let both sides mix frames from many requests on one connection and still sort them out.',
+    },
+    {
+      q: 'On a lossy mobile link, HTTP/2 sometimes does worse than HTTP/1.1 with 6 connections. Why?',
+      options: ['HPACK breaks on loss', 'One lost packet blocks all streams on the single TCP connection; with 6 connections it blocks only one', 'HTTP/2 disables retransmission'],
+      answer: 1,
+      why: 'TCP delivers bytes in order. With everything on one connection, a single loss stalls every stream.',
+    },
+  ],
+  readMore: [
+    { title: 'RFC 9113: HTTP/2', url: 'https://www.rfc-editor.org/rfc/rfc9113' },
+    { title: 'Traditional applications (HTTP)', url: 'https://book.systemsapproach.org/applications/traditional.html' },
+  ],
+});
