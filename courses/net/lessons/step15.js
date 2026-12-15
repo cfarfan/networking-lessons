@@ -1,1 +1,108 @@
 // Step 15: Debugging
+window.LESSONS.push({
+  id: 'ping-traceroute',
+  step: 15,
+  title: 'ping and traceroute',
+  summary: 'From Lima, Ana checks that a server in Virginia answers with ping, then maps the 9 hops in between with traceroute, and learns that * * * is not an outage.',
+  nodes: [
+    { id: 'ana', label: 'Ana\'s laptop', sub: 'Lima', kind: 'user', icon: 'laptop', x: 115, y: 400, w: 180 },
+    { id: 'h1', label: 'Home router', sub: 'hop 1', kind: 'infra', icon: 'route', x: 300, y: 190, w: 180 },
+    { id: 'isp', label: 'ISP, Lima', sub: 'hops 2–4', kind: 'infra', icon: 'network', x: 485, y: 400, w: 180 },
+    { id: 'mia', label: 'Miami', sub: 'hops 5–8', kind: 'infra', icon: 'network', x: 665, y: 190, w: 190 },
+    { id: 'srv', label: 'shop.example', sub: 'hop 9 · Virginia', kind: 'service', icon: 'server', x: 845, y: 400, w: 190 },
+  ],
+  edges: [
+    { id: 'e1', from: 'ana', to: 'h1' },
+    { id: 'e2', from: 'h1', to: 'isp' },
+    { id: 'e3', from: 'isp', to: 'mia', label: 'undersea cable' },
+    { id: 'e4', from: 'mia', to: 'srv' },
+  ],
+  steps: [
+    {
+      title: 'ping: are you there, and how far?',
+      text: [
+        '<code>ping shop.example</code> sends an ICMP <b>Echo Request</b>; the server sends back an Echo Reply. The time between them is the round-trip time.',
+        'Four replies, 118 ms each, none lost: the server is reachable. ping tells you nothing about the path in between.',
+      ],
+      focus: ['ana', 'srv', 'e1', 'e2', 'e3', 'e4'],
+      flows: [
+        { edge: 'e1', label: 'echo' }, { edge: 'e2', label: 'echo', delay: 0.3 }, { edge: 'e3', label: 'echo', delay: 0.6 }, { edge: 'e4', label: 'echo', delay: 0.9 },
+        { edge: 'e4', label: 'reply', tone: 'good', reverse: true, delay: 1.4 }, { edge: 'e3', label: 'reply', tone: 'good', reverse: true, delay: 1.7 },
+        { edge: 'e2', label: 'reply', tone: 'good', reverse: true, delay: 2.0 }, { edge: 'e1', label: 'reply', tone: 'good', reverse: true, delay: 2.3 },
+      ],
+      states: { srv: 'good' },
+      metrics: [{ label: 'RTT', value: '118 ms', tone: 'info' }, { label: 'Loss', value: '0%', tone: 'good' }],
+    },
+    {
+      title: 'TTL 1: the first router gives itself away',
+      text: [
+        'Every packet carries a <b>TTL</b> (time to live). Each router lowers it by one and drops the packet when it reaches zero, sending back an ICMP Time Exceeded.',
+        'traceroute sends its first probe with TTL 1. The home router drops it and replies, revealing itself: hop 1, 1 ms.',
+      ],
+      focus: ['ana', 'h1', 'e1'],
+      flows: [{ edge: 'e1', label: 'TTL 1' }, { edge: 'e1', label: 'Time Exceeded', tone: 'warn', reverse: true, delay: 0.9 }],
+      subs: { h1: 'hop 1 · 1 ms' },
+      states: { h1: 'pulse' },
+      callout: { node: 'ana', text: '1  192.168.1.1  1.0 ms', below: false },
+    },
+    {
+      title: 'TTL 2, 3, 4, 5…: one hop further each time',
+      text: [
+        'Next probes go out with TTL 2, then 3, and so on. Each one dies one router further along, and that router reports back.',
+        'TTL 5 reaches Miami. The time jumps from 8 ms to 62 ms: that is the <b>undersea cable</b> from Peru, thousands of kilometres of fibre.',
+      ],
+      focus: ['ana', 'h1', 'isp', 'mia', 'e1', 'e2', 'e3'],
+      flows: [
+        { edge: 'e1', label: 'TTL 5' }, { edge: 'e2', label: 'TTL 4', delay: 0.4 }, { edge: 'e3', label: 'TTL 1', delay: 0.8 },
+        { edge: 'e3', label: 'Time Exceeded', tone: 'warn', reverse: true, delay: 1.4 },
+      ],
+      subs: { isp: 'hops 2–4 · 8 ms', mia: 'hops 5–8 · 62 ms' },
+      states: { mia: 'pulse' },
+      metrics: [{ label: 'Lima', value: '8 ms', tone: 'good' }, { label: 'Miami', value: '62 ms', tone: 'info' }],
+    },
+    {
+      title: '* * * means "no answer", not "down"',
+      text: [
+        'Hop 7 shows <code>* * *</code>: none of its three probes got a reply. Many routers rate-limit or ignore these ICMP messages to protect themselves.',
+        'Hops 8 and 9 do answer, so traffic clearly passes through hop 7. A <b>silent hop</b> is only a problem if every hop after it is silent too.',
+      ],
+      focus: ['mia', 'srv', 'e3', 'e4'],
+      flows: [{ edge: 'e3', label: 'TTL 7' }, { edge: 'e4', label: 'TTL 8 → 9', tone: 'good', delay: 0.8 }],
+      states: { mia: 'warn' },
+      callout: { node: 'srv', text: 'hop 7: * * *  ·  hop 8: 112 ms', below: false },
+    },
+    {
+      title: 'The whole path, hop by hop',
+      text: [
+        'The probe with TTL 9 reaches the server itself, which answers. traceroute stops: 9 hops, 118 ms.',
+        'Now you know where time goes: 8 ms inside Peru, about 54 ms on the cable, the rest across the US. Read a <b>traceroute</b> for jumps that stay high, not for single slow hops.',
+      ],
+      focus: ['ana', 'h1', 'isp', 'mia', 'srv', 'e1', 'e2', 'e3', 'e4'],
+      flows: [
+        { edge: 'e1', label: 'TTL 9' }, { edge: 'e2', label: 'TTL 9', delay: 0.3 }, { edge: 'e3', label: 'TTL 9', delay: 0.6 }, { edge: 'e4', label: 'TTL 9', delay: 0.9 },
+        { edge: 'e4', label: 'reply', tone: 'good', reverse: true, delay: 1.4 },
+      ],
+      subs: { srv: 'hop 9 · 118 ms' },
+      states: { srv: 'good', h1: 'good', isp: 'good' },
+      metrics: [{ label: 'Hops', value: '9', tone: 'info' }, { label: 'Biggest jump', value: '+54 ms (cable)', tone: 'info' }],
+      takeaway: 'ping: is it up and how far? traceroute: which routers are in between, and where the time goes.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A traceroute shows hop 4 as * * *, and hops 5 to 12 answer normally with steady times. What do you conclude?',
+      options: ['Hop 4 is down', 'The path is fine; hop 4 just doesn\'t reply to these probes', 'Packets are being lost at hop 4', 'The destination is unreachable'],
+      answer: 1,
+      why: 'Later hops can only answer if packets pass through hop 4. It forwards traffic but doesn\'t send the ICMP replies traceroute listens for.',
+    },
+    {
+      q: 'How does traceroute make each router on the path identify itself?',
+      options: ['It asks each router for its name with DNS', 'It sends probes with TTL 1, 2, 3… so each router in turn drops one and replies with Time Exceeded', 'It reads the route from the server\'s reply', 'It pings every router on the internet'],
+      answer: 1,
+      why: 'A router that drops a packet whose TTL ran out sends ICMP Time Exceeded back, which reveals its address and the round-trip time to it.',
+    },
+  ],
+  readMore: [
+    { title: 'Performance: bandwidth and latency', url: 'https://book.systemsapproach.org/foundation/performance.html' },
+  ],
+});
