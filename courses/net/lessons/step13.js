@@ -5,7 +5,7 @@ window.LESSONS.push({
   title: 'VPN tunnels: a packet inside a packet',
   summary: 'Ana reaches the office wiki from a café: her laptop wraps each packet, encrypted, inside a UDP packet to the office VPN server, which unwraps it on the inside.',
   groups: [
-    { id: 'office', label: 'Office network 10.0.0.0/16', x: 560, y: 205, w: 250, h: 325 },
+    { id: 'office', label: 'Office network 10.0.0.0/16', x: 560, y: 170, w: 250, h: 355 },
   ],
   nodes: [
     { id: 'ana', label: 'Ana\'s laptop', sub: 'tunnel IP 10.0.200.5', kind: 'user', icon: 'laptop', x: 125, y: 290, w: 200 },
