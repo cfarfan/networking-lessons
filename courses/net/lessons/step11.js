@@ -151,7 +151,7 @@ window.LESSONS.push({
       title: 'Quiet sockets get cut, so ping',
       text: [
         'Ana reads but says nothing for minutes. NAT boxes and proxies drop connections that look idle, often after about 60 s, and neither end is told.',
-        'So the server sends a <b>ping</b> frame every 30 s and the phone answers <b>pong</b>. The traffic keeps the path open and proves the peer is alive.',
+        'So the server sends a <b>ping</b> frame every 30 s and the phone answers with a pong. The traffic keeps the path open and proves the peer is alive.',
       ],
       focus: ['ana', 'lb', 'ws1', 'a-l', 'l-1'],
       flows: [
@@ -179,7 +179,7 @@ window.LESSONS.push({
     {
       title: 'Reconnect with backoff and jitter',
       text: [
-        'If 25,000 clients reconnect in the same second, A\' is flooded. Each client waits a random time, up to 1 s, then up to 2 s, 4 s… after each failure.',
+        'If 25,000 clients reconnect in the same second, A\' is flooded. Each client waits a random 0–5 s before reconnecting, and doubles that limit after each failure: 10 s, 20 s…',
         'That is <b>exponential backoff with jitter</b>. The reconnects spread out and A\' fills smoothly.',
       ],
       focus: ['ben', 'ana', 'lb', 'ws2', 'b-l', 'a-l', 'l-2'],
