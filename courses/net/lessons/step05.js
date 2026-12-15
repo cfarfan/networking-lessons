@@ -347,3 +347,120 @@ window.LESSONS.push({
     { title: 'RFC 3022: Traditional NAT', url: 'https://www.rfc-editor.org/rfc/rfc3022' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'ipv6',
+  step: 5,
+  title: 'IPv6: why, and what changes',
+  summary: 'An ISP gives a home a /56 of IPv6; each device configures its own global address with SLAAC, NAT disappears, and the router\'s firewall still has to block uninvited traffic.',
+  nodes: [
+    { id: 'isp', label: 'ISP', sub: 'hands out /56s', kind: 'external', icon: 'globe', x: 120, y: 100, w: 170 },
+    { id: 'rtr', label: 'Home router', sub: 'waiting for a prefix', kind: 'infra', icon: 'route', x: 420, y: 100, w: 220 },
+    { id: 'ana', label: 'Ana\'s laptop', sub: 'no IPv6 yet', kind: 'user', icon: 'laptop', x: 420, y: 420, w: 320 },
+    { id: 'srv', label: 'shop.example', sub: '2001:db8:5::10', kind: 'service', icon: 'server', x: 830, y: 100, w: 190, appear: 3 },
+    { id: 'scan', label: 'Stranger', sub: 'tries to connect in', kind: 'external', icon: 'search', x: 830, y: 420, w: 190, appear: 4 },
+  ],
+  edges: [
+    { id: 'i-r', from: 'isp', to: 'rtr', label: 'prefix', appear: 1 },
+    { id: 'r-a', from: 'rtr', to: 'ana', both: true },
+    { id: 'r-s', from: 'rtr', to: 'srv', both: true, appear: 3 },
+    { id: 'x-r', from: 'scan', to: 'rtr', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'IPv4 ran out',
+      text: [
+        'IPv4 has 32-bit addresses, about 4.3 billion, and the regional registries handed out their last free blocks between 2011 and 2019. NAT and CGNAT are the workarounds.',
+        '<b>IPv6</b> uses 128-bit addresses: about 3.4 × 10³⁸, enough to never ration again.',
+      ],
+      focus: ['rtr', 'ana'],
+      states: { rtr: 'pulse' },
+      metrics: [{ label: 'IPv4', value: '2³² ≈ 4.3 × 10⁹', tone: 'bad' }, { label: 'IPv6', value: '2¹²⁸ ≈ 3.4 × 10³⁸', tone: 'good' }],
+    },
+    {
+      title: 'The ISP gives the home a /56',
+      text: [
+        'Instead of one address, the ISP delegates a whole block to the home router: <code>2001:db8:4a00:1200::/56</code>.',
+        'The router can cut it into 256 <b>/64 subnets</b>, one per network in the house. Each /64 alone has 2⁶⁴ addresses.',
+      ],
+      focus: ['isp', 'rtr', 'i-r'],
+      flows: [{ edge: 'i-r', label: '/56', tone: 'good' }],
+      states: { rtr: 'good' },
+      subs: { rtr: '2001:db8:4a00:1200::/56' },
+      metrics: [{ label: 'Subnets for the home', value: '256 × /64', tone: 'good' }],
+    },
+    {
+      title: 'SLAAC: devices configure themselves',
+      text: [
+        'The router announces "this link is <code>2001:db8:4a00:1201::/64</code>" in a <b>router advertisement</b>. Ana\'s laptop adds its own 64-bit interface ID, usually random.',
+        'That is <b>SLAAC</b> (stateless address autoconfiguration): no DHCP server needed.',
+      ],
+      focus: ['rtr', 'ana', 'r-a'],
+      flows: [
+        { edge: 'r-a', label: 'prefix …:1201::/64', tone: 'info' },
+      ],
+      states: { ana: 'good' },
+      subs: { ana: '2001:db8:4a00:1201:8c3e:5f2a:91d0:7b14' },
+    },
+    {
+      title: 'Every device is globally addressable',
+      text: [
+        'The laptop\'s address is <b>global</b>: the shop sees exactly that address, and replies come straight back. No translation, no NAT table.',
+        'Two devices can connect directly, without STUN or hole-punching tricks.',
+      ],
+      focus: ['ana', 'rtr', 'srv', 'r-a', 'r-s'],
+      flows: [
+        { edge: 'r-a', label: 'from …:7b14', reverse: true },
+        { edge: 'r-s', label: 'same address', delay: 1.0 },
+        { edge: 'r-s', label: 'reply', tone: 'good', reverse: true, delay: 2.0 },
+      ],
+      states: { srv: 'good' },
+      metrics: [{ label: 'NAT', value: 'none', tone: 'good' }],
+    },
+    {
+      title: 'But you still need a firewall',
+      text: [
+        'Without NAT, nothing blocks a stranger from sending to the laptop\'s address. So home routers run a <b>stateful firewall</b>: replies to connections started inside are allowed, new inbound connections are blocked by default.',
+      ],
+      focus: ['scan', 'rtr', 'ana', 'x-r'],
+      flows: [{ edge: 'x-r', label: 'to …:7b14', tone: 'bad' }],
+      states: { rtr: 'bad', ana: 'good' },
+      subs: { rtr: 'firewall: inbound blocked' },
+      callout: { node: 'rtr', text: 'not a reply to anything → block', below: true },
+      takeaway: 'NAT was never a security feature; the firewall is.',
+    },
+    {
+      title: 'Dual stack: both at once',
+      text: [
+        'The switch is gradual. Most devices run <b>dual stack</b>: an IPv4 address and an IPv6 address side by side.',
+        'DNS returns both (A and AAAA records), and the device prefers IPv6 when it works. Today a large share of traffic to big sites, close to half, already goes over IPv6.',
+      ],
+      focus: ['ana', 'rtr', 'srv', 'r-a', 'r-s'],
+      flows: [
+        { edge: 'r-s', label: 'IPv6', tone: 'good' },
+        { edge: 'r-s', label: 'IPv4 (NAT)', tone: 'warn', delay: 0.8 },
+      ],
+      states: { ana: 'good', srv: 'good' },
+      subs: { rtr: 'IPv6 /56 + IPv4 NAT', ana: '2001:db8:4a00:1201:…:7b14 + 192.168.1.20' },
+      takeaway: 'IPv6: huge addresses, self-configuration, no NAT; keep the firewall; run both for now.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A home receives a /56 IPv6 prefix. How many /64 subnets can it make?',
+      options: ['8', '56', '256', '65,536'],
+      answer: 2,
+      why: 'From /56 to /64 there are 8 more bits: 2⁸ = 256 subnets.',
+    },
+    {
+      q: 'With IPv6 and no NAT, what stops strangers from connecting to your laptop?',
+      options: ['Nothing; IPv6 addresses are secret', 'The router\'s stateful firewall, which blocks new inbound connections by default', 'SLAAC rejects them', 'IPv6 addresses are too long to scan, so no protection is needed'],
+      answer: 1,
+      why: 'Every device is reachable in principle; a firewall that only allows replies to outbound connections is what keeps uninvited traffic out.',
+    },
+  ],
+  readMore: [
+    { title: 'IPv6', url: 'https://book.systemsapproach.org/scaling/ipv6.html' },
+    { title: 'RFC 8200: IPv6', url: 'https://www.rfc-editor.org/rfc/rfc8200' },
+  ],
+});
