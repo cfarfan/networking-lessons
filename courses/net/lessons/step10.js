@@ -68,7 +68,7 @@ window.LESSONS.push({
     {
       title: 'One slow reply blocks the line',
       text: [
-        'On one connection responses come back strictly in order. If /products takes 800 ms to build, the logo behind it waits too, even though it is ready.',
+        'Even if the browser sends both requests back to back (<em>pipelining</em>), HTTP/1.1 must answer in order. /products takes 800 ms to build, so the logo waits behind it, even though it is ready.',
         'That is <b>head-of-line blocking</b>.',
       ],
       focus: ['br', 'srv', 'req', 'res'],

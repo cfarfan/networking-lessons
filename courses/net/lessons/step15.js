@@ -8,7 +8,7 @@ window.LESSONS.push({
     { id: 'ana', label: 'Ana\'s laptop', sub: 'Lima', kind: 'user', icon: 'laptop', x: 115, y: 400, w: 180 },
     { id: 'h1', label: 'Home router', sub: 'hop 1', kind: 'infra', icon: 'route', x: 300, y: 190, w: 180 },
     { id: 'isp', label: 'ISP, Lima', sub: 'hops 2–4', kind: 'infra', icon: 'network', x: 485, y: 400, w: 180 },
-    { id: 'mia', label: 'Miami', sub: 'hops 5–8', kind: 'infra', icon: 'network', x: 665, y: 190, w: 190 },
+    { id: 'mia', label: 'Miami', sub: 'hops 5–7', kind: 'infra', icon: 'network', x: 665, y: 190, w: 190 },
     { id: 'srv', label: 'shop.example', sub: 'hop 9 · Virginia', kind: 'service', icon: 'server', x: 845, y: 400, w: 190 },
   ],
   edges: [
@@ -49,16 +49,16 @@ window.LESSONS.push({
       title: 'TTL 2, 3, 4, 5…: one hop further each time',
       text: [
         'Next probes go out with TTL 2, then 3, and so on. Each one dies one router further along, and that router reports back.',
-        'TTL 5 reaches Miami. The time jumps from 8 ms to 62 ms: that is the <b>undersea cable</b> from Peru, thousands of kilometers of fiber.',
+        'TTL 5 reaches Miami. The time jumps from 8 ms to 85 ms: that is the <b>undersea cable</b> from Peru, thousands of kilometers of fiber.',
       ],
       focus: ['ana', 'h1', 'isp', 'mia', 'e1', 'e2', 'e3'],
       flows: [
         { edge: 'e1', label: 'TTL 5' }, { edge: 'e2', label: 'TTL 4', delay: 0.4 }, { edge: 'e3', label: 'TTL 1', delay: 0.8 },
         { edge: 'e3', label: 'Time Exceeded', tone: 'warn', reverse: true, delay: 1.4 },
       ],
-      subs: { isp: 'hops 2–4 · 8 ms', mia: 'hops 5–8 · 62 ms' },
+      subs: { isp: 'hops 2–4 · 8 ms', mia: 'hops 5–7 · 85 ms' },
       states: { mia: 'pulse' },
-      metrics: [{ label: 'Lima', value: '8 ms', tone: 'good' }, { label: 'Miami', value: '62 ms', tone: 'info' }],
+      metrics: [{ label: 'Lima', value: '8 ms', tone: 'good' }, { label: 'Miami', value: '85 ms', tone: 'info' }],
     },
     {
       title: '* * * means "no answer", not "down"',

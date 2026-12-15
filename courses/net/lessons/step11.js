@@ -130,7 +130,7 @@ window.LESSONS.push({
         { edge: 'l-1', label: '101', tone: 'good', reverse: true, delay: 1.5 }, { edge: 'b-l', label: '101', tone: 'good', reverse: true, delay: 2.2 },
       ],
       callout: { node: 'ws1', text: 'HTTP/1.1 101 Switching Protocols', below: true },
-      metrics: [{ label: 'Open sockets', value: '50,000', tone: 'info' }, { label: 'Servers', value: '2', tone: 'info' }],
+      metrics: [{ label: 'Open sockets', value: '50,000', tone: 'info' }, { label: 'Per server', value: '25,000', tone: 'info' }],
     },
     {
       title: 'Now both sides can talk any time',
