@@ -248,3 +248,129 @@ window.LESSONS.push({
     { title: 'Routing', url: 'https://book.systemsapproach.org/internetworking/routing.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'bgp',
+  step: 4,
+  title: 'BGP: how networks reach each other',
+  summary: 'A bank announces its /22 with BGP, Ana\'s ISP picks a path through a transit network, Mallory pulls the traffic away with a more specific /24, and RPKI makes the ISP reject it.',
+  nodes: [
+    { id: 'isp', label: 'Ana\'s ISP', sub: 'AS64500', kind: 'external', icon: 'globe', x: 120, y: 280, w: 180 },
+    { id: 'tr', label: 'Transit', sub: 'AS64503', kind: 'external', icon: 'network', x: 470, y: 110, w: 180 },
+    { id: 'cl', label: 'Cloud', sub: 'AS64501', kind: 'external', icon: 'cloud', x: 470, y: 440, w: 180 },
+    { id: 'bank', label: 'Bank', sub: 'AS64502 · 198.51.100.0/22', kind: 'service', icon: 'building', x: 820, y: 110, w: 210 },
+    { id: 'mal', label: 'Mallory', sub: 'AS64511', kind: 'user', tag: 'attacker', icon: 'mask', x: 820, y: 440, w: 210, appear: 3 },
+    { id: 'roa', label: 'RPKI record (ROA)', sub: '198.51.100.0/22 · max /22 · AS64502', kind: 'note', x: 820, y: 280, w: 230, appear: 5 },
+  ],
+  edges: [
+    { id: 'b-t', from: 'bank', to: 'tr', label: 'announce' },
+    { id: 't-i', from: 'tr', to: 'isp' },
+    { id: 't-c', from: 'tr', to: 'cl' },
+    { id: 'c-i', from: 'cl', to: 'isp' },
+    { id: 'm-c', from: 'mal', to: 'cl', label: 'announce', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'The internet is a network of networks',
+      text: [
+        'Each ISP, cloud and big company runs its own network, an <b>autonomous system</b> (AS) with a number like AS64500. Inside, they route however they like.',
+        'Between them, they speak one protocol: BGP. Here: Ana\'s ISP, a transit provider, a cloud and a bank.',
+      ],
+      states: { isp: 'pulse', tr: 'pulse', cl: 'pulse', bank: 'pulse' },
+      metrics: [{ label: 'ASes on the internet', value: '~75,000', tone: 'info' }],
+    },
+    {
+      title: 'The bank announces its block',
+      text: [
+        'The bank tells its neighbor: "198.51.100.0/22 is reachable through me", with <b>AS path</b> <code>64502</code>.',
+        'Transit adds its own number in front and passes it on: <code>64503 64502</code>. Cloud adds its own and tells the ISP too.',
+      ],
+      focus: ['bank', 'tr', 'cl', 'isp', 'b-t', 't-i', 't-c', 'c-i'],
+      flows: [
+        { edge: 'b-t', label: 'path 64502', tone: 'info' },
+        { edge: 't-i', label: '64503 64502', tone: 'info', delay: 1.1 },
+        { edge: 't-c', tone: 'info', delay: 1.1 },
+        { edge: 'c-i', label: '64501 64503 64502', tone: 'info', delay: 2.2 },
+      ],
+      subs: { isp: 'AS64500 · 2 paths to the bank' },
+    },
+    {
+      title: 'The ISP picks one path',
+      text: [
+        'The ISP has two routes for the same block. BGP applies <b>policy</b> first (for example, prefer paths that earn or cost less money), then the shorter AS path.',
+        'Here policy is neutral, so the 2-AS path via Transit wins. Ana\'s traffic to the bank flows that way.',
+      ],
+      focus: ['isp', 'tr', 'bank', 't-i', 'b-t'],
+      flows: [
+        { edge: 't-i', label: 'Ana → bank', tone: 'good', reverse: true },
+        { edge: 'b-t', tone: 'good', reverse: true, delay: 1.1 },
+      ],
+      states: { bank: 'good' },
+      subs: { isp: 'AS64500 · via 64503 64502' },
+      takeaway: 'BGP picks paths by policy first, then by AS-path length, not by speed.',
+    },
+    {
+      title: 'Mallory announces a more specific block',
+      text: [
+        'Mallory\'s network, AS64511, announces <code>198.51.100.0/24</code> with origin AS64511. It is a slice of the bank\'s /22, and the cloud does not filter its customer.',
+        'This is a <b>hijack</b>. A mistaken announcement by a confused network (a <b>route leak</b>) does the same damage.',
+      ],
+      focus: ['mal', 'cl', 'isp', 'm-c', 'c-i'],
+      flows: [
+        { edge: 'm-c', label: '/24 path 64511', tone: 'bad' },
+        { edge: 'c-i', tone: 'bad', delay: 1.1 },
+      ],
+      states: { mal: 'warn' },
+      subs: { isp: 'AS64500 · has /22 and /24' },
+    },
+    {
+      title: 'The more specific route wins',
+      text: [
+        'Ana visits the bank at <code>198.51.100.10</code>. Her ISP\'s routers use <b>longest-prefix match</b>: the /24 beats the /22, whatever the AS path.',
+        'Her packets go to Mallory, who can drop them, read them or fake the site.',
+      ],
+      focus: ['isp', 'cl', 'mal', 'bank', 'c-i', 'm-c'],
+      flows: [
+        { edge: 'c-i', label: 'Ana → bank?', tone: 'bad', reverse: true },
+        { edge: 'm-c', tone: 'bad', reverse: true, delay: 1.1 },
+      ],
+      states: { mal: 'bad', bank: 'warn' },
+      metrics: [{ label: 'Traffic to the bank', value: 'hijacked', tone: 'bad' }],
+    },
+    {
+      title: 'RPKI: signed proof of who may announce',
+      text: [
+        'The fix: the bank publishes a signed <b>ROA</b> in RPKI: "198.51.100.0/22, max length /22, origin AS64502".',
+        'The ISP checks every route against it. Mallory\'s /24 has the wrong origin and is too long: <b>invalid</b>, rejected. Ana\'s traffic goes back via Transit.',
+      ],
+      focus: ['roa', 'isp', 'tr', 'bank', 'cl', 'mal', 't-i', 'b-t', 'c-i'],
+      flows: [
+        { edge: 'c-i', label: '/24 invalid', tone: 'bad' },
+        { edge: 't-i', label: 'Ana → bank', tone: 'good', reverse: true, delay: 0.6 },
+        { edge: 'b-t', tone: 'good', reverse: true, delay: 1.7 },
+      ],
+      states: { roa: 'good', isp: 'good', bank: 'good', mal: 'bad' },
+      subs: { isp: 'AS64500 · /24 rejected (RPKI)' },
+      metrics: [{ label: 'Mallory\'s /24', value: 'rejected', tone: 'good' }],
+      takeaway: 'BGP believes announcements; RPKI lets networks check who is allowed to originate a prefix.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'An ISP gets two routes for the same prefix: AS path "64510 64502" and "64509 64507 64502". With no special policy, which does BGP pick?',
+      options: ['The one with more ASes, for redundancy', 'The shorter AS path: 64510 64502', 'The one with lower latency, measured by BGP', 'Both, splitting traffic 50/50'],
+      answer: 1,
+      why: 'After policy (local preference), BGP prefers the shortest AS path. It does not measure latency.',
+    },
+    {
+      q: 'Why does a hijacker\'s /24 pull traffic away from a legitimate /22, even with a longer AS path?',
+      options: ['Routers forward by longest-prefix match, so the more specific /24 wins', 'BGP always trusts the newest announcement', 'The /22 expires when the /24 appears', 'Longer AS paths are preferred'],
+      answer: 0,
+      why: 'Path selection compares routes for the same prefix. A /24 is a different, more specific prefix, and forwarding always takes the longest match.',
+    },
+  ],
+  readMore: [
+    { title: 'Global internet and BGP', url: 'https://book.systemsapproach.org/scaling/global.html' },
+    { title: 'RFC 4271: BGP-4', url: 'https://www.rfc-editor.org/rfc/rfc4271' },
+  ],
+});
