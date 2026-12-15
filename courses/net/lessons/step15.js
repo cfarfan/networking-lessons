@@ -116,7 +116,7 @@ window.LESSONS.push({
     { id: 'app', label: 'Ana\'s app', sub: '198.51.100.7', kind: 'user', icon: 'laptop', x: 105, y: 160, w: 170 },
     { id: 'net', label: 'Network path', sub: '35 ms round trip', kind: 'infra', icon: 'network', x: 480, y: 160, w: 180 },
     { id: 'api', label: 'api.shop.example', sub: '203.0.113.20:443', kind: 'service', icon: 'server', x: 850, y: 160, w: 200 },
-    { id: 'cap', label: 'tcpdump -i wlan0 port 443', sub: '0.000 → SYN · 0.035 ← SYN-ACK · 0.035 → ACK', kind: 'note', x: 480, y: 380, w: 640 },
+    { id: 'cap', label: 'tcpdump on the router · port 443', sub: '0.000 → SYN · 0.035 ← SYN-ACK · 0.035 → ACK', kind: 'note', x: 480, y: 380, w: 640 },
   ],
   edges: [
     { id: 'a-n', from: 'app', to: 'net' },
@@ -126,7 +126,7 @@ window.LESSONS.push({
     {
       title: 'Lines 1–3: the handshake',
       text: [
-        'Ana captures her slow call with tcpdump. Each line is one packet: a timestamp, a direction, and what it carried.',
+        'Ana captures her slow call with tcpdump on her home router, on the wired side of the Wi-Fi. Each line is one packet: a timestamp, a direction, and what it carried.',
         'SYN out, SYN-ACK back 35 ms later, ACK out. That gap is the <b>round-trip time</b>: the path works and isn\'t slow.',
       ],
       focus: ['app', 'net', 'api', 'cap', 'a-n', 'n-s'],
