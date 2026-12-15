@@ -129,7 +129,7 @@ window.LESSONS.push({
       ],
       focus: ['ana', 'cache', 'rtr', 'a-c'],
       states: { cache: 'warn' },
-      callout: { node: 'ana', text: 'next hop 192.168.1.1, MAC = ?', below: true },
+      callout: { node: 'ana', text: 'next hop 192.168.1.1, MAC = ?', below: false },
     },
     {
       title: '"Who has 192.168.1.1?"',
