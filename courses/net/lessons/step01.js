@@ -103,3 +103,121 @@ window.LESSONS.push({
     { title: 'Ethernet', url: 'https://book.systemsapproach.org/direct/ethernet.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'error-detection',
+  step: 1,
+  title: 'Catching bit errors',
+  summary: 'Noise flips a bit in Ana\'s frame; the CRC-32 at the end of the frame no longer matches, so Ben\'s card drops it and TCP sends it again.',
+  nodes: [
+    { id: 'ana', label: 'Ana', sub: 'sends 1,500 B', kind: 'user', icon: 'laptop', x: 120, y: 250, w: 160 },
+    { id: 'wire', label: 'Cable', sub: 'carries bits', kind: 'infra', icon: 'wave', x: 450, y: 250, w: 160 },
+    { id: 'ben', label: 'Ben', sub: 'checks every frame', kind: 'user', icon: 'laptop', x: 810, y: 250, w: 180 },
+    { id: 'noise', label: 'Noise', sub: 'a motor nearby', kind: 'external', icon: 'zap', x: 450, y: 80, w: 160, appear: 2 },
+    { id: 'tcp', label: 'TCP', sub: 'Ana\'s transport', kind: 'service', icon: 'layers', x: 120, y: 440, w: 160, appear: 4 },
+    { id: 'par', label: 'Parity bit (toy)', sub: '1011 0010 → 4 ones → parity 0', kind: 'note', x: 600, y: 445, w: 300, appear: 5 },
+  ],
+  edges: [
+    { id: 'a-w', from: 'ana', to: 'wire', label: 'frame' },
+    { id: 'w-b', from: 'wire', to: 'ben', label: 'frame' },
+    { id: 'n-w', from: 'noise', to: 'wire', label: 'flips 1 bit', dashed: true, appear: 2 },
+    { id: 't-a', from: 'tcp', to: 'ana', label: 'resend', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'Bits can arrive wrong',
+      text: [
+        'Ana sends Ben a 1,500-byte frame: 12,000 bits as voltages or radio waves. Interference can turn a 1 into a 0 on the way.',
+        'The receiver needs a cheap way to notice: <b>error detection</b>.',
+      ],
+      focus: ['ana', 'wire', 'ben', 'a-w', 'w-b'],
+      flows: [{ edge: 'a-w', label: 'frame' }, { edge: 'w-b', delay: 1.0 }],
+      metrics: [{ label: 'Frame', value: '12,000 bits', tone: 'info' }],
+    },
+    {
+      title: 'The sender adds a CRC',
+      text: [
+        'Before sending, Ana\'s card runs the whole frame through a fixed formula, a <b>CRC-32</b>, and appends the 4-byte result as the frame\'s last field (the FCS).',
+        'Ben\'s card will run the same formula on what it receives.',
+      ],
+      focus: ['ana', 'a-w'],
+      flows: [{ edge: 'a-w', label: 'data + CRC' }],
+      states: { ana: 'pulse' },
+      callout: { node: 'ana', text: 'CRC-32 = 8f3a21c4 (example)', below: true },
+      metrics: [{ label: 'Check field', value: '4 B', tone: 'info' }, { label: 'Overhead', value: '0.3 %', tone: 'good' }],
+    },
+    {
+      title: 'Noise flips one bit',
+      text: [
+        'Halfway along the cable, a burst of electrical <b>noise</b> flips bit 6,341 from 1 to 0.',
+        'Nothing on the cable can tell. The frame still looks like a normal frame.',
+      ],
+      focus: ['wire', 'noise', 'n-w', 'a-w', 'w-b'],
+      flows: [
+        { edge: 'a-w', label: 'frame' },
+        { edge: 'n-w', label: 'zap', tone: 'bad', delay: 0.6 },
+        { edge: 'w-b', label: 'damaged', tone: 'warn', delay: 1.4 },
+      ],
+      states: { wire: 'warn' },
+    },
+    {
+      title: 'The check fails: drop it',
+      text: [
+        'Ben\'s card computes the CRC on the frame it got: <code>1b07e95d</code>, not <code>8f3a21c4</code>. Mismatch.',
+        'The card does not try to repair it; it just <b>drops</b> the frame. Ethernet sends no complaint back.',
+      ],
+      focus: ['ben', 'w-b'],
+      flows: [{ edge: 'w-b', label: 'damaged', tone: 'bad' }],
+      states: { ben: 'bad' },
+      subs: { ben: 'CRC mismatch · dropped' },
+      callout: { node: 'ben', text: 'got 1b07e95d ≠ 8f3a21c4', below: true },
+      metrics: [{ label: 'Frame', value: 'dropped', tone: 'bad' }],
+      takeaway: 'Links detect errors and throw the frame away; they do not fix it.',
+    },
+    {
+      title: 'A higher layer sends it again',
+      text: [
+        'Ana\'s TCP never gets an acknowledgment for that data. After a timeout it <b>resends</b>, in a brand-new frame with a fresh CRC.',
+        'This copy arrives clean and passes the check.',
+      ],
+      focus: ['tcp', 'ana', 'wire', 'ben', 't-a', 'a-w', 'w-b'],
+      flows: [
+        { edge: 't-a', label: 'resend', tone: 'warn' },
+        { edge: 'a-w', label: 'frame', delay: 0.8 },
+        { edge: 'w-b', label: 'CRC ok', tone: 'good', delay: 1.6 },
+      ],
+      states: { ben: 'good' },
+      subs: { ben: 'CRC ok · kept' },
+      metrics: [{ label: 'Frame', value: 'delivered', tone: 'good' }],
+    },
+    {
+      title: 'Why not a single parity bit?',
+      text: [
+        'The simplest check is a <b>parity bit</b>: count the 1s. Flip two bits, say a 0→1 and a 1→0, and the count is still four, so parity says "fine".',
+        'A CRC-32 catches every error burst up to 32 bits long, and almost all others.',
+      ],
+      focus: ['par', 'ben'],
+      states: { par: 'bad', ben: 'good' },
+      subs: { par: '1101 0010 → still 4 ones → passes!' },
+      metrics: [{ label: 'Parity', value: 'misses 2 flips', tone: 'bad' }, { label: 'CRC-32', value: 'catches them', tone: 'good' }],
+      takeaway: 'A CRC is cheap, catches the common errors, and costs only 4 bytes per frame.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Ben\'s Ethernet card gets a frame whose CRC does not match. What happens next at the link layer?',
+      options: ['It flips bits until the CRC matches', 'It drops the frame; a higher layer (like TCP) has to notice and resend', 'It asks Ana\'s card to resend that frame', 'It passes the frame up with a warning'],
+      answer: 1,
+      why: 'Ethernet only detects errors: a bad frame is discarded. Recovery is left to protocols above, such as TCP.',
+    },
+    {
+      q: 'Noise flips exactly two bits in one byte. Which check is guaranteed to notice?',
+      options: ['An even-parity bit', 'A CRC-32', 'Neither'],
+      answer: 1,
+      why: 'Two flips keep the number of 1s even or odd as before, so parity misses them. CRC-32 detects all bursts up to 32 bits.',
+    },
+  ],
+  readMore: [
+    { title: 'Error detection', url: 'https://book.systemsapproach.org/direct/error.html' },
+  ],
+});
