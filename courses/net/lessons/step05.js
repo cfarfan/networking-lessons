@@ -228,3 +228,122 @@ window.LESSONS.push({
     { title: 'RFC 3022: Traditional NAT', url: 'https://www.rfc-editor.org/rfc/rfc3022' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'cgnat',
+  step: 5,
+  title: 'CGNAT, and why you can\'t reach your home server',
+  summary: 'Ana\'s port forward to her home camera does nothing because her ISP adds a second NAT; STUN and hole punching still let the camera and her phone connect directly.',
+  nodes: [
+    { id: 'cam', label: 'Home camera', sub: '192.168.1.50', kind: 'infra', icon: 'eye', x: 110, y: 330, w: 170 },
+    { id: 'home', label: 'Home router', sub: 'WAN 100.64.12.34', kind: 'infra', icon: 'route', x: 345, y: 330, w: 180 },
+    { id: 'cg', label: 'ISP CGNAT', sub: 'public 203.0.113.7', kind: 'external', icon: 'building', x: 600, y: 330, w: 180 },
+    { id: 'ana', label: 'Ana\'s phone', sub: 'at work, 4G', kind: 'user', icon: 'mobile', x: 850, y: 330, w: 160 },
+    { id: 'stun', label: 'STUN server', sub: 'says what it sees', kind: 'service', icon: 'search', x: 725, y: 110, w: 190, appear: 4 },
+  ],
+  edges: [
+    { id: 'c-h', from: 'cam', to: 'home', both: true },
+    { id: 'h-g', from: 'home', to: 'cg', both: true },
+    { id: 'g-a', from: 'cg', to: 'ana', both: true },
+    { id: 'g-s', from: 'cg', to: 'stun', both: true, appear: 4 },
+    { id: 'a-s', from: 'ana', to: 'stun', both: true, appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'The port forward that does nothing',
+      text: [
+        'Ana set up a port forward on her home router: port 8080 → the camera. From work, her phone tries to connect to her home\'s address.',
+        'Nothing answers. The home router\'s rule is correct, so where does the packet die?',
+      ],
+      focus: ['cam', 'home', 'cg', 'ana', 'g-a'],
+      flows: [{ edge: 'g-a', label: 'connect?', tone: 'warn', reverse: true }],
+      states: { ana: 'warn' },
+      metrics: [{ label: 'Camera reachable', value: 'no', tone: 'bad' }],
+    },
+    {
+      title: 'Your router\'s "public" address isn\'t public',
+      text: [
+        'The home router\'s outside address is 100.64.12.34. That is in <b>100.64.0.0/10</b>, a block reserved for ISPs\' internal use.',
+        'The ISP is out of IPv4 addresses, so it puts thousands of homes behind a second NAT of its own: <b>carrier-grade NAT</b> (CGNAT).',
+      ],
+      focus: ['home', 'cg', 'h-g'],
+      states: { cg: 'warn' },
+      callout: { node: 'home', text: '100.64.12.34: shared space, not routable', below: true },
+      metrics: [{ label: 'Homes per public IP', value: 'dozens', tone: 'warn' }],
+    },
+    {
+      title: 'Inbound dies at the first NAT',
+      text: [
+        'The phone\'s packet reaches the CGNAT\'s public address. It has no table entry for it, and Ana can\'t add one: the ISP owns that box.',
+        'The packet is dropped one NAT before her home router ever sees it. Her forward sits <b>a layer too deep</b>.',
+      ],
+      focus: ['cg', 'ana', 'home', 'g-a'],
+      flows: [{ edge: 'g-a', label: 'to 203.0.113.7:8080', tone: 'bad', reverse: true }],
+      states: { cg: 'bad' },
+      callout: { node: 'cg', text: 'no entry → drop', below: true },
+    },
+    {
+      title: 'Outbound still works, through both NATs',
+      text: [
+        'Going out is fine. When the camera sends a packet, each NAT adds an entry: 192.168.1.50:5000 → 100.64.12.34:41000 → 203.0.113.7:62001.',
+        'Replies to <b>that</b> public address and port come back in. The trick is to start from the inside.',
+      ],
+      focus: ['cam', 'home', 'cg', 'c-h', 'h-g'],
+      flows: [
+        { edge: 'c-h', label: 'from :5000', tone: 'good' },
+        { edge: 'h-g', label: 'from :41000', tone: 'good', delay: 1.0 },
+      ],
+      subs: { cg: '203.0.113.7:62001 → home' },
+      states: { cam: 'good' },
+    },
+    {
+      title: 'STUN: "what do I look like from outside?"',
+      text: [
+        'The camera asks a <b>STUN</b> server on the internet: "what address and port do you see me as?" Answer: 203.0.113.7:62001.',
+        'The phone does the same through its own carrier\'s NAT. The camera app\'s server passes each side the other\'s public address and port.',
+      ],
+      focus: ['cg', 'stun', 'ana', 'g-s', 'a-s'],
+      flows: [
+        { edge: 'g-s', label: 'who am I?', tone: 'info' },
+        { edge: 'g-s', label: '203.0.113.7:62001', tone: 'good', reverse: true, delay: 1.0 },
+        { edge: 'a-s', label: 'who am I?', tone: 'info', delay: 0.4 },
+      ],
+      states: { stun: 'good' },
+    },
+    {
+      title: 'Hole punching: both send at once',
+      text: [
+        'Now camera and phone send packets to each other\'s public address <b>at the same moment</b>. Each outgoing packet opens an entry in its own NAT.',
+        'So when the other side\'s packet arrives, it matches and gets in: a direct connection. If the NATs are too strict, apps fall back to a relay server (TURN).',
+      ],
+      focus: ['cam', 'home', 'cg', 'ana', 'c-h', 'h-g', 'g-a'],
+      flows: [
+        { edge: 'c-h', label: 'punch', tone: 'good' },
+        { edge: 'h-g', tone: 'good', delay: 0.8 },
+        { edge: 'g-a', label: 'video', tone: 'good', delay: 1.6 },
+        { edge: 'g-a', label: 'punch', tone: 'good', reverse: true },
+      ],
+      states: { cam: 'good', ana: 'good', cg: 'good' },
+      metrics: [{ label: 'Camera reachable', value: 'yes, direct', tone: 'good' }],
+      takeaway: 'Behind CGNAT nothing can dial in; both sides dial out at once instead.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Your router shows its WAN address as 100.72.5.9. What does that tell you?',
+      options: ['You have a public IPv4 address', 'Your ISP uses CGNAT: you are behind a second NAT', 'Your router is misconfigured', 'You are on IPv6'],
+      answer: 1,
+      why: '100.64.0.0/10 (100.64.0.0–100.127.255.255) is shared address space for carrier-grade NAT, so the ISP is translating again before the internet.',
+    },
+    {
+      q: 'Why does hole punching need both sides to send at about the same time?',
+      options: ['To double the speed', 'Each side\'s outgoing packet creates the NAT entry that lets the other side\'s packet in', 'STUN servers only answer pairs', 'To encrypt the connection'],
+      answer: 1,
+      why: 'NATs only accept inbound packets that match an entry made by outbound traffic, so each side must send first to open its own door.',
+    },
+  ],
+  readMore: [
+    { title: 'RFC 6598: Shared address space for CGNAT', url: 'https://www.rfc-editor.org/rfc/rfc6598' },
+    { title: 'RFC 3022: Traditional NAT', url: 'https://www.rfc-editor.org/rfc/rfc3022' },
+  ],
+});
