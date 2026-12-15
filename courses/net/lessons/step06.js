@@ -237,3 +237,105 @@ window.LESSONS.push({
     { title: 'UDP', url: 'https://book.systemsapproach.org/e2e/udp.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'tcp-handshake',
+  step: 6,
+  title: 'TCP\'s three-way handshake',
+  summary: 'Ana\'s laptop in Lima opens a TCP connection to a server in Virginia, 120 ms away: three segments, one round trip, before a single byte of data.',
+  nodes: [
+    { id: 'ana', label: 'Ana\'s laptop', sub: 'Lima', kind: 'user', icon: 'laptop', x: 150, y: 270, w: 180 },
+    { id: 'srv', label: 'shop.example', sub: 'Virginia · :443', kind: 'external', tag: 'server', icon: 'server', x: 810, y: 270, w: 190 },
+    { id: 'tl', label: 'Timeline', sub: 't = 0 ms', kind: 'note', x: 480, y: 460, w: 230 },
+  ],
+  edges: [
+    { id: 'a-s', from: 'ana', to: 'srv', label: 'to server', bend: -90 },
+    { id: 's-a', from: 'srv', to: 'ana', label: 'to Ana', bend: -90 },
+  ],
+  steps: [
+    {
+      title: 'Lima to Virginia: 120 ms round trip',
+      text: [
+        'Ana wants a page from a server in Virginia. A packet takes about 60 ms each way, so one <b>round trip time</b> (RTT) is 120 ms.',
+        'TCP will not send data until both sides agree a connection exists.',
+      ],
+      focus: ['ana', 'srv'],
+      metrics: [{ label: 'RTT', value: '120 ms', tone: 'info' }, { label: 'One way', value: '60 ms', tone: 'info' }],
+    },
+    {
+      title: 'SYN: "let\'s talk, I start at 8152"',
+      text: [
+        'Ana\'s laptop sends a <b>SYN</b> segment. It carries her initial sequence number, a random 32-bit value; here a toy 8152.',
+        'Random starting numbers stop stray segments from an old connection, or a blind attacker, from fitting in.',
+      ],
+      focus: ['ana', 'srv', 'a-s', 'tl'],
+      flows: [{ edge: 'a-s', label: 'SYN seq=8152', once: true, duration: 2 }],
+      labels: { 'a-s': 'SYN' },
+      subs: { tl: 't = 60 ms: SYN arrives' },
+      callout: { node: 'ana', text: 'SYN, seq = 8152 (toy; real ones are random)', below: true },
+    },
+    {
+      title: 'SYN-ACK: "got it, I start at 30117"',
+      text: [
+        'The server answers with one <b>SYN-ACK</b> segment: its own random start (toy 30117) and ack = 8153, meaning "I got your SYN, send byte 8153 next".',
+        'It reaches Ana 120 ms after she started.',
+      ],
+      focus: ['ana', 'srv', 's-a', 'tl'],
+      flows: [{ edge: 's-a', label: 'SYN-ACK', tone: 'info', once: true, duration: 2 }],
+      labels: { 's-a': 'SYN-ACK' },
+      subs: { tl: 't = 120 ms: SYN-ACK arrives' },
+      callout: { node: 'srv', text: 'SYN-ACK, seq = 30117, ack = 8153', below: true },
+    },
+    {
+      title: 'ACK, and data right behind it',
+      text: [
+        'Ana sends the final <b>ACK</b> (ack = 30118) and can put her request in the very same flight. The handshake cost one full RTT before any data moved.',
+        'The request lands at 180 ms; the first reply byte reaches Ana at 240 ms.',
+      ],
+      focus: ['ana', 'srv', 'a-s', 's-a', 'tl'],
+      flows: [
+        { edge: 'a-s', label: 'ACK + GET', tone: 'good', duration: 2 },
+        { edge: 's-a', label: 'page', tone: 'good', delay: 2.2, duration: 2 },
+      ],
+      labels: { 'a-s': 'ACK + request', 's-a': 'data' },
+      subs: { tl: 't = 240 ms: first reply byte' },
+      states: { ana: 'good', srv: 'good' },
+      metrics: [{ label: 'Handshake', value: '120 ms', tone: 'warn' }, { label: 'First reply byte', value: '240 ms', tone: 'info' }],
+      takeaway: 'A new TCP connection costs one round trip before data.',
+    },
+    {
+      title: 'Closing: one FIN per direction',
+      text: [
+        'When Ana is done, each side sends a <b>FIN</b> ("no more data from me") and the other ACKs it: up to four segments, often three when an ACK rides with a FIN.',
+        'The side that closed first waits a short while in TIME-WAIT so late stray segments die out.',
+      ],
+      focus: ['ana', 'srv', 'a-s', 's-a', 'tl'],
+      flows: [
+        { edge: 'a-s', label: 'FIN', tone: 'warn', duration: 2 },
+        { edge: 's-a', label: 'ACK + FIN', tone: 'warn', delay: 2.2, duration: 2 },
+      ],
+      labels: { 'a-s': 'FIN', 's-a': 'ACK, FIN' },
+      subs: { tl: 'closed · Ana in TIME-WAIT' },
+      states: { ana: 'warn' },
+      takeaway: 'Open: SYN, SYN-ACK, ACK. Close: a FIN and an ACK each way.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A phone in Madrid opens a fresh TCP connection to a server 80 ms away (round trip) and sends a request right after the handshake. When does the first byte of the reply arrive, at the earliest?',
+      options: ['80 ms', '160 ms', '240 ms', '40 ms'],
+      answer: 1,
+      why: 'One RTT for SYN/SYN-ACK, then one RTT for request and reply: 2 × 80 ms = 160 ms (ignoring server time).',
+    },
+    {
+      q: 'Why does each side choose a random initial sequence number instead of starting at 0?',
+      options: ['To compress the header', 'So segments from an old connection or a blind attacker are unlikely to fit the new one', 'To make the handshake faster'],
+      answer: 1,
+      why: 'A segment is only accepted if its sequence number falls in the expected window. Random starting points make old or forged segments almost always miss.',
+    },
+  ],
+  readMore: [
+    { title: 'TCP', url: 'https://book.systemsapproach.org/e2e/tcp.html' },
+    { title: 'RFC 9293: TCP', url: 'https://www.rfc-editor.org/rfc/rfc9293' },
+  ],
+});
