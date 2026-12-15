@@ -257,7 +257,7 @@ window.LESSONS.push({
     {
       title: 'Ignore it, and memory explodes',
       text: [
-        'A naive server keeps reading the file anyway and queues every chunk it can\'t send in its own memory.',
+        'A naive server keeps reading the file anyway and puts every chunk it can\'t send in an <b>unbounded queue</b> in its own memory.',
         'Four seconds later 2 GB is waiting in RAM. Ten slow downloads like Ana\'s and the process runs out of memory and is killed.',
       ],
       focus: ['file', 'app', 'f-a', 'a-b'],
@@ -268,7 +268,7 @@ window.LESSONS.push({
       states: { app: 'bad', buf: 'warn' },
       subs: { app: 'memory: 2 GB queued' },
       metrics: [{ label: 'Server memory', value: '2 GB', tone: 'bad' }, { label: '10 such users', value: 'out of memory', tone: 'bad' }],
-      callout: { node: 'app', text: 'queue: 32,000 chunks and growing', below: true },
+      callout: { node: 'app', text: 'queue: 32,000 chunks and growing', below: false },
     },
     {
       title: 'Backpressure: the full buffer says "wait"',
@@ -285,7 +285,7 @@ window.LESSONS.push({
     {
       title: 'The slowest reader sets the pace',
       text: [
-        'Ana\'s phone reads, ACKs open the window, the buffer drains and the server reads the next 64 KB. The whole chain runs at 2 MB/s.',
+        'Ana\'s phone reads, ACKs open the window, the buffer drains and the server reads the next 64 KB. The whole chain runs at 2 MB/s, <b>end to end</b>.',
         'The same chain covers an AI token stream: a slow client slows the server\'s writes instead of filling its memory.',
       ],
       focus: ['file', 'app', 'buf', 'ana', 'f-a', 'a-b', 'b-p', 'p-b', 'b-a'],
