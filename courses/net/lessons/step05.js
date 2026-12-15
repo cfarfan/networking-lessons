@@ -426,7 +426,7 @@ window.LESSONS.push({
       flows: [{ edge: 'x-r', label: 'to …:7b14', tone: 'bad' }],
       states: { rtr: 'bad', ana: 'good' },
       subs: { rtr: 'firewall: inbound blocked' },
-      callout: { node: 'rtr', text: 'not a reply to anything → block', below: true },
+      callout: { node: 'rtr', text: 'not a reply to anything → block', below: false },
       takeaway: 'NAT was never a security feature; the firewall is.',
     },
     {
