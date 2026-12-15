@@ -83,7 +83,7 @@ window.LESSONS.push({
       flows: [{ edge: 'r-a', label: '203.0.113.10', tone: 'good' }],
       states: { ana: 'good', res: 'good' },
       subs: { res: '198.51.100.53 · cached' },
-      metrics: [{ label: 'Total', value: '~100 ms', tone: 'warn' }, { label: 'Servers asked', value: '4', tone: 'info' }],
+      metrics: [{ label: 'Total', value: '~100 ms', tone: 'warn' }, { label: 'Servers involved', value: '4', tone: 'info' }],
       takeaway: 'Root → TLD → authoritative: each one points to the next until one knows.',
     },
   ],
