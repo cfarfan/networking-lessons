@@ -198,7 +198,7 @@ window.LESSONS.push({
       ],
       focus: ['par', 'ben'],
       states: { par: 'bad', ben: 'good' },
-      subs: { par: '1101 0010 → still 4 ones → passes!' },
+      subs: { par: '1011 0010 → 1101 0010: still 4 ones → passes!' },
       metrics: [{ label: 'Parity', value: 'misses 2 flips', tone: 'bad' }, { label: 'CRC-32', value: 'catches them', tone: 'good' }],
       takeaway: 'A CRC is cheap, catches the common errors, and costs only 4 bytes per frame.',
     },
