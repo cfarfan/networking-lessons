@@ -67,7 +67,7 @@ window.LESSONS.push({
       metrics: [{ label: 'Requests', value: '1 per viewer', tone: 'good' }, { label: 'Open streams', value: '10,000', tone: 'info' }],
     },
     {
-      title: 'Wi-Fi drops: reconnect where you left off',
+      title: 'The connection drops: pick up where you left off',
       text: [
         'Ana\'s train enters a tunnel and the stream breaks. The browser\'s EventSource reconnects by itself a few seconds later.',
         'It sends <b>Last-Event-ID</b>: 42, so the server replays event 43, which Ana missed, then carries on.',
