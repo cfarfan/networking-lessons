@@ -264,3 +264,115 @@ window.LESSONS.push({
     { title: 'TCP', url: 'https://book.systemsapproach.org/e2e/tcp.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'flow-control',
+  step: 7,
+  title: 'Flow control: don\'t flood the receiver',
+  summary: 'A fast server sends a big download to a slow phone app: the phone advertises how much buffer it has free, and at zero the server stops and probes.',
+  groups: [
+    { id: 'ph', label: 'Ana\'s phone', x: 380, y: 150, w: 560, h: 260 },
+  ],
+  nodes: [
+    { id: 'srv', label: 'Server', sub: 'can send 50 MB/s', kind: 'external', tag: 'server', icon: 'server', x: 120, y: 280, w: 180 },
+    { id: 'buf', label: 'Receive buffer', sub: '0 of 64 KB used', kind: 'data', tag: 'TCP', icon: 'layers', x: 530, y: 280, w: 200 },
+    { id: 'app', label: 'Podcast app', sub: 'reads slowly', kind: 'app', icon: 'speaker', x: 810, y: 280, w: 180 },
+    { id: 'probe', label: 'Window probe', sub: '1 byte: "still zero?"', kind: 'note', x: 230, y: 470, w: 220, appear: 4 },
+  ],
+  edges: [
+    { id: 'data', from: 'srv', to: 'buf', label: 'data', bend: -50 },
+    { id: 'ack', from: 'buf', to: 'srv', label: 'ACK', bend: -50 },
+    { id: 'read', from: 'buf', to: 'app', label: 'app reads' },
+  ],
+  steps: [
+    {
+      title: 'Fast sender, slow reader',
+      text: [
+        'A server sends Ana\'s phone a 200 MB podcast. Arriving data waits in the phone\'s <b>receive buffer</b> until the app reads it.',
+        'The app is busy and reads only 16 KB at a time. The buffer holds 64 KB.',
+      ],
+      focus: ['srv', 'buf', 'app', 'data', 'read'],
+      flows: [
+        { edge: 'data', label: 'data', count: 4 },
+        { edge: 'read', label: '16 KB', tone: 'info', delay: 1.6 },
+      ],
+      metrics: [{ label: 'Buffer', value: '64 KB', tone: 'info' }, { label: 'Free', value: '64 KB', tone: 'good' }],
+    },
+    {
+      title: 'Every ACK says how much room is left',
+      text: [
+        'Each ACK carries the <b>receive window</b> (rwnd): the free space in the buffer. The sender never has more unACKed data in flight than that.',
+        'Data piles up: 40 KB used, so rwnd = 24 KB.',
+      ],
+      focus: ['srv', 'buf', 'ack', 'data'],
+      flows: [
+        { edge: 'data', label: 'data', count: 2 },
+        { edge: 'ack', label: 'rwnd 24 KB', tone: 'warn', delay: 1.2 },
+      ],
+      subs: { buf: '40 of 64 KB used' },
+      labels: { ack: 'ACK, rwnd' },
+      states: { buf: 'warn' },
+      metrics: [{ label: 'Free', value: '24 KB', tone: 'warn' }],
+    },
+    {
+      title: 'Buffer full: rwnd = 0',
+      text: [
+        'The buffer fills. The phone ACKs with rwnd = 0, a <b>zero window</b>: "stop, I have no room".',
+        'The server pauses. Nothing is lost; the bytes simply wait at the sender.',
+      ],
+      focus: ['srv', 'buf', 'ack'],
+      flows: [{ edge: 'ack', label: 'rwnd 0', tone: 'bad' }],
+      subs: { buf: '64 of 64 KB used', srv: 'paused' },
+      states: { buf: 'bad', srv: 'warn' },
+      metrics: [{ label: 'Free', value: '0 KB', tone: 'bad' }, { label: 'Sending', value: 'paused', tone: 'warn' }],
+    },
+    {
+      title: 'The app reads; the window reopens',
+      text: [
+        'The app reads 16 KB. The phone sends a <b>window update</b>: rwnd = 16 KB.',
+        'The server sends exactly 16 KB more, no faster than the app drains the buffer.',
+      ],
+      focus: ['buf', 'app', 'srv', 'read', 'ack', 'data'],
+      flows: [
+        { edge: 'read', label: '16 KB', tone: 'info' },
+        { edge: 'ack', label: 'rwnd 16 KB', tone: 'good', delay: 1.0 },
+        { edge: 'data', label: '16 KB', delay: 2.4 },
+      ],
+      subs: { buf: '48 → 64 of 64 KB', srv: 'sends 16 KB' },
+      states: { buf: 'warn', srv: 'good' },
+      metrics: [{ label: 'Free', value: '16 KB → 0', tone: 'warn' }],
+    },
+    {
+      title: 'If the update is lost: probe',
+      text: [
+        'If that window update got lost, both sides could wait forever. So while rwnd is 0, the sender keeps a timer and sends a tiny <b>window probe</b>; the reply carries the current rwnd.',
+        'Probes repeat with growing gaps until the window opens.',
+      ],
+      focus: ['srv', 'buf', 'data', 'ack', 'probe'],
+      flows: [
+        { edge: 'data', label: 'probe', tone: 'warn' },
+        { edge: 'ack', label: 'rwnd 32 KB', tone: 'good', delay: 1.4 },
+      ],
+      subs: { buf: '32 of 64 KB used', srv: 'probing' },
+      states: { probe: 'pulse', srv: 'good' },
+      takeaway: 'Flow control: the receiver sets the pace by advertising its free buffer.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A receiver advertises rwnd = 8 KB. The sender has 1 MB queued and a fast link. How much new data may it have in flight?',
+      options: ['1 MB', '8 KB', '64 KB', 'Nothing until rwnd is 0'],
+      answer: 1,
+      why: 'The sender limits unacknowledged data to the receiver\'s advertised window, whatever it has queued.',
+    },
+    {
+      q: 'Why does a sender keep probing when rwnd is 0?',
+      options: ['To measure the RTT', 'Because the update that reopens the window might be lost, and nothing else would trigger a reply', 'To keep the receive buffer warm'],
+      answer: 1,
+      why: 'A window update is a plain ACK with no data, so nobody resends it if it is lost. Probes make the receiver repeat its current window.',
+    },
+  ],
+  readMore: [
+    { title: 'TCP', url: 'https://book.systemsapproach.org/e2e/tcp.html' },
+  ],
+});
