@@ -98,3 +98,120 @@ window.LESSONS.push({
     { title: 'Systems: firewalls and more', url: 'https://book.systemsapproach.org/security/systems.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'dos-floods',
+  step: 14,
+  title: 'Denial-of-service floods',
+  summary: 'A game server is knocked over twice: a SYN flood fills its half-open connection table until SYN cookies fix it, then a DNS amplification attack fills its link until upstream scrubbing absorbs it.',
+  nodes: [
+    { id: 'players', label: 'Players', sub: '5,000 online', kind: 'user', icon: 'users', x: 115, y: 110, w: 190 },
+    { id: 'bots', label: 'Botnet', sub: '20,000 hosts', kind: 'user', tag: 'attacker', icon: 'mask', x: 115, y: 330, w: 210 },
+    { id: 'server', label: 'Game server', sub: '203.0.113.40', kind: 'service', icon: 'server', x: 815, y: 220, w: 240 },
+    { id: 'table', label: 'Half-open table', sub: '12 / 1,024 slots', kind: 'data', icon: 'table', x: 815, y: 440, w: 220, hide: 3 },
+    { id: 'dns', label: 'Open DNS resolvers', sub: 'answer anyone', kind: 'external', icon: 'globe', x: 470, y: 455, w: 220, appear: 3 },
+    { id: 'scrub', label: 'Scrubbing network', sub: 'anycast, many sites', kind: 'infra', icon: 'filter', x: 470, y: 220, w: 220, appear: 4 },
+  ],
+  edges: [
+    { id: 'p-s', from: 'players', to: 'server', label: 'play', hide: 4 },
+    { id: 'b-s', from: 'bots', to: 'server', label: 'SYN flood', hide: 3 },
+    { id: 's-t', from: 'server', to: 'table', label: 'half-open', dashed: true, hide: 3 },
+    { id: 'b-d', from: 'bots', to: 'dns', label: 'tiny queries', appear: 3 },
+    { id: 'd-s', from: 'dns', to: 'server', label: 'huge answers', appear: 3, hide: 4 },
+    { id: 'd-x', from: 'dns', to: 'scrub', label: 'huge answers', appear: 4 },
+    { id: 'p-x', from: 'players', to: 'scrub', label: 'play', appear: 4 },
+    { id: 'x-s', from: 'scrub', to: 'server', label: 'clean only', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'A normal evening',
+      text: [
+        'A game server hosts 5,000 players. Each one logs in over TCP, so every new connection begins with the usual SYN, SYN-ACK, ACK.',
+        'Between the SYN-ACK and the final ACK, the server keeps a note about the <b>half-open</b> connection. It has room for 1,024 of them.',
+      ],
+      focus: ['players', 'server', 'table', 'p-s', 's-t'],
+      flows: [{ edge: 'p-s', label: 'SYN', tone: 'good' }, { edge: 's-t', label: 'note', tone: 'info', delay: 0.7 }],
+      metrics: [{ label: 'Players', value: '5,000', tone: 'good' }, { label: 'Half-open', value: '12 / 1,024', tone: 'good' }, { label: 'Link', value: '10 Gbit/s', tone: 'info' }],
+    },
+    {
+      title: 'SYN flood: fill the table with ghosts',
+      text: [
+        'Mallory\'s botnet sends 100,000 SYNs a second from fake addresses. The server answers each and waits for an ACK that never comes.',
+        'Within a fraction of a second all 1,024 slots are full. Real players\' SYNs find no room and are dropped. That is a <b>SYN flood</b>.',
+      ],
+      focus: ['bots', 'server', 'table', 'players', 'b-s', 's-t', 'p-s'],
+      flows: [
+        { edge: 'b-s', label: 'SYN (spoofed)', tone: 'bad', count: 3 },
+        { edge: 's-t', label: 'full', tone: 'bad', delay: 0.6 },
+        { edge: 'p-s', label: 'SYN', tone: 'bad', delay: 1.0 },
+      ],
+      states: { table: 'bad', bots: 'bad', players: 'warn' },
+      subs: { table: '1,024 / 1,024 slots' },
+      metrics: [{ label: 'Flood', value: '100,000 SYN/s', tone: 'bad' }, { label: 'Half-open', value: '1,024 / 1,024', tone: 'bad' }],
+    },
+    {
+      title: 'SYN cookies: remember nothing',
+      text: [
+        'With <b>SYN cookies</b> the server keeps no note at all. It packs the connection\'s details, signed with a secret, into the sequence number of its SYN-ACK.',
+        'A real player\'s ACK brings that number back, so the server can rebuild the connection then. Fake SYNs cost it nothing to remember.',
+      ],
+      focus: ['bots', 'server', 'players', 'table', 'b-s', 'p-s'],
+      flows: [
+        { edge: 'b-s', label: 'SYN (spoofed)', tone: 'bad', count: 2 },
+        { edge: 'p-s', label: 'ACK + cookie', tone: 'good', delay: 0.8 },
+      ],
+      states: { server: 'good', players: 'good', table: 'good' },
+      subs: { table: '0 stored · state in the cookie' },
+      metrics: [{ label: 'Half-open stored', value: '0', tone: 'good' }, { label: 'Players', value: 'logging in', tone: 'good' }],
+    },
+    {
+      title: 'Amplification: borrow someone else\'s bandwidth',
+      text: [
+        'Next Mallory sends small DNS queries, about 60 bytes, to open resolvers, with the source address forged as the game server\'s.',
+        'Each resolver sends a 3,000-byte answer to the server: roughly 50× more. That is <b>amplification</b>. Abused memcached servers have reached tens of thousands ×.',
+      ],
+      focus: ['bots', 'dns', 'server', 'b-d', 'd-s'],
+      flows: [
+        { edge: 'b-d', label: '60 B, from .40', tone: 'warn' },
+        { edge: 'd-s', label: '3 KB', tone: 'bad', delay: 0.7, count: 3 },
+      ],
+      states: { server: 'bad', dns: 'warn' },
+      subs: { server: 'link 100% full' },
+      metrics: [{ label: 'Mallory sends', value: '1 Gbit/s', tone: 'warn' }, { label: 'Arrives', value: '~50 Gbit/s', tone: 'bad' }],
+    },
+    {
+      title: 'Absorb it upstream',
+      text: [
+        'The link is full before the server sees a single packet, so the defence must sit upstream. A <b>scrubbing network</b> announces the server\'s address by anycast from many sites.',
+        'Each site takes a slice of the flood, drops DNS answers nobody asked for, and forwards only clean game traffic.',
+      ],
+      focus: ['players', 'scrub', 'server', 'dns', 'p-x', 'x-s', 'd-x'],
+      flows: [
+        { edge: 'd-x', label: '3 KB', tone: 'bad', count: 2 },
+        { edge: 'p-x', label: 'play', tone: 'good', delay: 0.4 },
+        { edge: 'x-s', label: 'clean', tone: 'good', delay: 1.0 },
+      ],
+      states: { scrub: 'good', server: 'good', players: 'good' },
+      subs: { server: 'link 3% used' },
+      metrics: [{ label: 'Absorbed', value: '50 Gbit/s', tone: 'good' }, { label: 'Reaches server', value: '0.3 Gbit/s', tone: 'good' }],
+      takeaway: 'Floods exhaust a table or a link. Keep no state for strangers (SYN cookies) and absorb volume upstream.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Why do amplification attacks need to spoof the source address?',
+      options: ['To hide the botnet from antivirus', 'So the big replies go to the victim instead of back to the attacker', 'Because DNS rejects real addresses', 'To make the packets smaller'],
+      answer: 1,
+      why: 'UDP has no handshake, so a resolver answers whatever source address the query claims. Forging the victim\'s address sends the amplified answers there.',
+    },
+    {
+      q: 'A server under SYN flood has plenty of CPU and bandwidth left, but new users can\'t connect. What is full?',
+      options: ['The disk', 'The table of half-open connections', 'The DNS cache', 'The TLS session cache'],
+      answer: 1,
+      why: 'Each spoofed SYN reserves a slot while the server waits for an ACK that never comes. SYN cookies avoid storing those slots at all.',
+    },
+  ],
+  readMore: [
+    { title: 'RFC 4987: SYN flooding attacks', url: 'https://www.rfc-editor.org/rfc/rfc4987' },
+  ],
+});
