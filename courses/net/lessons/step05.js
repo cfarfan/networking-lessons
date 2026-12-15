@@ -116,7 +116,7 @@ window.LESSONS.push({
     { id: 'fam', label: '4 more devices', sub: 'phones, TV, NAS .50', kind: 'user', icon: 'users', x: 130, y: 400, w: 190 },
     { id: 'rtr', label: 'Home router', sub: 'public 203.0.113.7', kind: 'infra', icon: 'route', x: 450, y: 270, w: 200 },
     { id: 'tbl', label: 'NAT table', sub: '(empty)', kind: 'data', icon: 'table', x: 450, y: 460, w: 300, appear: 1 },
-    { id: 'shop', label: 'shop.example', sub: '198.51.100.10:443', kind: 'service', icon: 'server', x: 830, y: 140, w: 190 },
+    { id: 'shop', label: 'shop.example', sub: '203.0.113.10:443', kind: 'service', icon: 'server', x: 830, y: 140, w: 190 },
     { id: 'scan', label: 'Someone outside', sub: 'a stranger scanning', kind: 'external', icon: 'search', x: 830, y: 400, w: 190, appear: 4 },
   ],
   edges: [
