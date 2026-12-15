@@ -223,3 +223,114 @@ window.LESSONS.push({
     { title: 'Internet (IP)', url: 'https://book.systemsapproach.org/internetworking/basic-ip.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'longest-prefix',
+  step: 3,
+  title: 'Longest-prefix match',
+  summary: 'An ISP router holds three overlapping routes; for each packet it picks the most specific one that matches, and lowers the packet\'s TTL by one.',
+  nodes: [
+    { id: 'in', label: 'Customers', sub: 'packets arrive', kind: 'user', icon: 'users', x: 110, y: 170, w: 160 },
+    { id: 'rtr', label: 'ISP router', sub: 'looks up each packet', kind: 'infra', icon: 'route', x: 420, y: 170, w: 200 },
+    { id: 'up', label: 'Upstream', sub: 'rest of the internet', kind: 'external', icon: 'globe', x: 820, y: 90, w: 190 },
+    { id: 'ca', label: 'Core A', sub: 'all of 10.x', kind: 'infra', icon: 'network', x: 820, y: 250, w: 190 },
+    { id: 'br', label: 'Branch B', sub: 'one office', kind: 'infra', icon: 'building', x: 820, y: 420, w: 190 },
+    { id: 'r0', label: '0.0.0.0/0 → Upstream', sub: 'default route', kind: 'cell', x: 370, y: 300, w: 280 },
+    { id: 'r8', label: '10.0.0.0/8 → Core A', sub: '8 bits must match', kind: 'cell', x: 370, y: 380, w: 280 },
+    { id: 'r24', label: '10.1.2.0/24 → Branch B', sub: '24 bits must match', kind: 'cell', x: 370, y: 460, w: 280 },
+  ],
+  edges: [
+    { id: 'i-r', from: 'in', to: 'rtr', label: 'packet' },
+    { id: 'r-u', from: 'rtr', to: 'up' },
+    { id: 'r-a', from: 'rtr', to: 'ca' },
+    { id: 'r-b', from: 'rtr', to: 'br' },
+  ],
+  steps: [
+    {
+      title: 'A table with overlapping routes',
+      text: [
+        'An ISP router has a <b>forwarding table</b>: address blocks and where to send them. These three overlap: 10.1.2.0/24 sits inside 10.0.0.0/8, and /0 covers everything.',
+        'So one address can match several rows. Which wins?',
+      ],
+      focus: ['rtr', 'r0', 'r8', 'r24'],
+      states: { r0: 'pulse', r8: 'pulse', r24: 'pulse' },
+      metrics: [{ label: 'Routes', value: '3', tone: 'info' }],
+    },
+    {
+      title: 'Packet 1: only the default matches',
+      text: [
+        'A packet for <code>198.51.100.7</code> arrives. It is not in 10.x, so only <code>0.0.0.0/0</code> matches: the <b>default route</b>, "anything else".',
+        'Out it goes to Upstream. The router also lowers its TTL from 64 to 63.',
+      ],
+      focus: ['in', 'rtr', 'up', 'i-r', 'r-u', 'r0'],
+      flows: [
+        { edge: 'i-r', label: '198.51.100.7' },
+        { edge: 'r-u', label: 'TTL 63', tone: 'good', delay: 1.1 },
+      ],
+      states: { r0: 'good', up: 'good' },
+      metrics: [{ label: 'Match', value: '/0', tone: 'info' }],
+    },
+    {
+      title: 'Packet 2: /8 beats /0',
+      text: [
+        'Next, <code>10.9.8.7</code>. Two rows match: /0 and 10.0.0.0/8. The router takes the one with the longer prefix, /8, because it says more about where this address lives.',
+        'That rule is <b>longest-prefix match</b>.',
+      ],
+      focus: ['in', 'rtr', 'ca', 'i-r', 'r-a', 'r0', 'r8'],
+      flows: [
+        { edge: 'i-r', label: '10.9.8.7' },
+        { edge: 'r-a', label: 'TTL 63', tone: 'good', delay: 1.1 },
+      ],
+      states: { r0: 'warn', r8: 'good', ca: 'good' },
+      metrics: [{ label: 'Matches', value: '/0, /8', tone: 'warn' }, { label: 'Chosen', value: '/8', tone: 'good' }],
+    },
+    {
+      title: 'Packet 3: the most specific wins',
+      text: [
+        'Last, <code>10.1.2.50</code>. All three rows match. The /24 is the <b>most specific</b>: 24 bits agree with the address.',
+        'It goes to Branch B, even though the /8 would also "work". That is how one office can be carved out of a bigger block.',
+      ],
+      focus: ['in', 'rtr', 'br', 'i-r', 'r-b', 'r0', 'r8', 'r24'],
+      flows: [
+        { edge: 'i-r', label: '10.1.2.50' },
+        { edge: 'r-b', label: 'TTL 63', tone: 'good', delay: 1.1 },
+      ],
+      states: { r0: 'warn', r8: 'warn', r24: 'good', br: 'good' },
+      metrics: [{ label: 'Matches', value: '/0, /8, /24', tone: 'warn' }, { label: 'Chosen', value: '/24', tone: 'good' }],
+      takeaway: 'Of all matching routes, use the one with the longest prefix.',
+    },
+    {
+      title: 'TTL: the hop counter',
+      text: [
+        'Every router lowers the <b>TTL</b> by one. A packet that arrives with TTL 1 would reach 0, so the router drops it and sends the sender an ICMP "time exceeded" message.',
+        'That kills packets stuck in a routing loop. Traceroute uses it on purpose to list each hop.',
+      ],
+      focus: ['in', 'rtr', 'i-r'],
+      flows: [
+        { edge: 'i-r', label: 'TTL 1', tone: 'warn' },
+        { edge: 'i-r', label: 'time exceeded', tone: 'bad', reverse: true, delay: 1.2 },
+      ],
+      states: { rtr: 'bad' },
+      subs: { rtr: 'TTL 1 → 0: drop' },
+      metrics: [{ label: 'Arrived with', value: 'TTL 1', tone: 'warn' }, { label: 'Result', value: 'dropped', tone: 'bad' }],
+      takeaway: 'Each hop: longest-prefix lookup, TTL − 1, forward (or drop at 0).',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Routes: 0.0.0.0/0 → X, 172.16.0.0/12 → Y, 172.16.5.0/24 → Z. Where does a packet to 172.16.9.1 go?',
+      options: ['X', 'Y', 'Z', 'It is dropped'],
+      answer: 1,
+      why: '172.16.9.1 is not in 172.16.5.0/24, but it is in 172.16.0.0/12. Of the two matches (/0 and /12), the /12 is longer.',
+    },
+    {
+      q: 'A packet leaves with TTL 3. It is in a routing loop. What happens?',
+      options: ['It loops forever', 'After 3 routers its TTL hits 0; that router drops it and sends ICMP time exceeded', 'The sender\'s TCP stops it', 'The first router drops it'],
+      answer: 1,
+      why: 'Each router subtracts 1; the one that brings it to 0 discards it, so loops cannot keep a packet alive.',
+    },
+  ],
+  readMore: [
+    { title: 'Internet (IP)', url: 'https://book.systemsapproach.org/internetworking/basic-ip.html' },
+  ],
+});
