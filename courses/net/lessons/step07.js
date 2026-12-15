@@ -110,7 +110,7 @@ window.LESSONS.push({
         { edge: 'data', label: 'resend 3', tone: 'good', delay: 1.6 },
       ],
       states: { snd: 'good' },
-      callout: { node: 'rcv', text: '3 duplicate ACKs → resend now, skip the timeout', below: true },
+      callout: { node: 'snd', text: '3 duplicate ACKs → resend now, skip the timeout', below: true },
       takeaway: 'Keep copies, wait for ACKs, resend on timeout or on 3 duplicate ACKs.',
     },
   ],
