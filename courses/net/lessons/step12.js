@@ -206,3 +206,104 @@ window.LESSONS.push({
     { title: 'gRPC – introduction', url: 'https://grpc.io/docs/what-is-grpc/introduction/' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'protobuf-thrift',
+  step: 12,
+  title: 'Schemas that evolve: Protobuf vs Thrift',
+  summary: 'During a rolling deploy, v1 and v2 of two services exchange order messages; numbered fields let old and new code read each other, until someone reuses a number.',
+  nodes: [
+    { id: 'schema', label: 'order.proto', sub: 'id = 1 · qty = 2', kind: 'data', icon: 'file', tag: 'schema', x: 480, y: 85, w: 380 },
+    { id: 'cart', label: 'Cart service', sub: 'v1', kind: 'service', icon: 'cart', x: 125, y: 290, w: 190 },
+    { id: 'ship', label: 'Shipping', sub: 'v1', kind: 'service', icon: 'box', x: 835, y: 290, w: 190 },
+    { id: 'cartOld', label: 'Cart service', sub: 'v1, old instance', kind: 'service', icon: 'cart', x: 125, y: 460, w: 190, appear: 2, hide: 4 },
+    { id: 'shipNew', label: 'Shipping', sub: 'v2, just deployed', kind: 'service', icon: 'box', x: 835, y: 460, w: 190, appear: 2, hide: 4 },
+    { id: 'thrift', label: 'Thrift: 1: string id', sub: 'pick encoding and transport apart', kind: 'note', x: 480, y: 460, w: 340, appear: 4 },
+  ],
+  edges: [
+    { id: 'c-s', from: 'cart', to: 'ship', label: 'Order message' },
+    { id: 'o-n', from: 'cartOld', to: 'shipNew', label: 'Order (v1)', appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'The wire carries numbers, not names',
+      text: [
+        'Cart sends Shipping an order. Its schema, written in an <b>IDL</b> (interface definition language), gives each field a number: id = 1, qty = 2.',
+        'Those numbers, not the names, go on the wire with each value. That small detail is what lets a schema change safely.',
+      ],
+      focus: ['schema', 'cart', 'ship', 'c-s'],
+      flows: [{ edge: 'c-s', label: '1:"881" 2:3' }],
+      states: { ship: 'good' },
+      callout: { node: 'ship', text: 'field 1 = id "881", field 2 = qty 3', below: true },
+    },
+    {
+      title: 'New writer, old reader: skip what you don\'t know',
+      text: [
+        'The rolling deploy reaches Cart first. v2 adds <code>gift_note = 3</code> and sends it.',
+        'Shipping is still v1 and has never heard of field 3. Each field carries its type and length, so v1 simply skips it: an <b>unknown field</b>, not an error.',
+      ],
+      focus: ['schema', 'cart', 'ship', 'c-s'],
+      flows: [{ edge: 'c-s', label: '1 · 2 · 3:"Happy b-day"' }],
+      subs: { schema: 'id = 1 · qty = 2 · gift_note = 3', cart: 'v2' },
+      states: { ship: 'good', cart: 'good' },
+      callout: { node: 'ship', text: 'field 3? unknown: skip its 13 bytes', below: true },
+      metrics: [{ label: 'v2 → v1', value: 'works', tone: 'good' }],
+    },
+    {
+      title: 'Old writer, new reader: use the default',
+      text: [
+        'Meanwhile a Cart instance not yet updated sends a v1 order to the new Shipping v2.',
+        'Field 3 is missing, so v2 reads the <b>default</b>, an empty gift note. Both directions work, so the two versions can run side by side for the whole deploy.',
+      ],
+      focus: ['cartOld', 'shipNew', 'o-n'],
+      flows: [{ edge: 'o-n', label: '1 · 2' }],
+      states: { shipNew: 'good' },
+      callout: { node: 'shipNew', text: 'gift_note missing → ""', below: true },
+      metrics: [{ label: 'v2 → v1', value: 'works', tone: 'good' }, { label: 'v1 → v2', value: 'works', tone: 'good' }],
+    },
+    {
+      title: 'Never reuse a number',
+      text: [
+        'Later someone deletes qty and gives its number 2 to a new text field, coupon. Old Shipping still thinks field 2 is qty.',
+        'Now "SAVE10" arrives where a number belongs: the parse fails or the data is silently wrong. The fix is <code>reserved 2;</code> and a fresh number, <b>coupon = 4</b>.',
+      ],
+      focus: ['schema', 'cart', 'ship', 'c-s'],
+      flows: [{ edge: 'c-s', label: '2:"SAVE10"', tone: 'bad' }],
+      subs: { schema: 'id = 1 · coupon = 2 (reused!)' },
+      states: { ship: 'bad', schema: 'bad' },
+      callout: { node: 'ship', text: 'field 2 should be qty: wrong type', below: true },
+      metrics: [{ label: 'Reused number', value: 'broken', tone: 'bad' }],
+    },
+    {
+      title: 'Thrift: same rules, more knobs',
+      text: [
+        'Apache Thrift uses the same idea: <code>1: string id</code>, <code>2: i32 qty</code>. Add fields freely, never renumber or reuse.',
+        'The difference: Thrift lets you choose the <b>encoding</b> (binary, compact, JSON) and the transport separately. Protobuf has one binary format, usually carried by gRPC.',
+      ],
+      focus: ['thrift', 'schema', 'cart', 'ship', 'c-s'],
+      flows: [{ edge: 'c-s', label: 'compact', tone: 'good' }],
+      subs: { schema: 'id = 1 · reserved 2 · gift_note = 3 · coupon = 4' },
+      labels: { 'c-s': 'Thrift compact' },
+      states: { ship: 'good', schema: 'good' },
+      takeaway: 'Numbered fields let old and new code talk: add fields, never reuse or renumber them.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Field 5 "discount" is no longer needed. What is the safe change to the schema?',
+      options: ['Delete it and give number 5 to the next new field', 'Delete it and mark 5 as reserved', 'Renumber the later fields to close the gap', 'Rename it and keep using number 5 for a new meaning'],
+      answer: 1,
+      why: 'Old code still in service may send or expect field 5. Reserving it stops anyone giving the number a new meaning.',
+    },
+    {
+      q: 'A v1 service receives a message with field 9, added in v2. What happens?',
+      options: ['Parsing fails with an error', 'v1 skips field 9 and reads the rest', 'v1 reads field 9 as its last known field', 'The sender is asked to resend in v1 format'],
+      answer: 1,
+      why: 'Each field carries its number and wire type, so a reader knows how long an unknown field is and skips over it.',
+    },
+  ],
+  readMore: [
+    { title: 'Protocol Buffers – proto3 guide', url: 'https://protobuf.dev/programming-guides/proto3/' },
+    { title: 'Apache Thrift – IDL', url: 'https://thrift.apache.org/docs/idl' },
+  ],
+});
