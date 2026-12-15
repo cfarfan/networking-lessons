@@ -101,3 +101,125 @@ window.LESSONS.push({
     { title: 'Internet (IP)', url: 'https://book.systemsapproach.org/internetworking/basic-ip.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'arp',
+  step: 3,
+  title: 'ARP: from an IP address to a MAC address',
+  summary: 'Ana\'s laptop knows the router\'s IP address but needs its MAC address; ARP asks the whole link, caches the answer, and can be fooled by Mallory.',
+  nodes: [
+    { id: 'ana', label: 'Ana', sub: '192.168.1.20', kind: 'user', icon: 'laptop', x: 130, y: 130, w: 170 },
+    { id: 'sw', label: 'Home switch', sub: 'one link', kind: 'infra', icon: 'network', x: 480, y: 280, w: 170 },
+    { id: 'rtr', label: 'Router', sub: '192.168.1.1 · 58:ef:68:00:00:01', kind: 'infra', icon: 'route', x: 820, y: 130, w: 210 },
+    { id: 'mal', label: 'Mallory', sub: '192.168.1.66 · 02:66:66:66:66:66', kind: 'user', tag: 'attacker', icon: 'mask', x: 820, y: 430, w: 210 },
+    { id: 'cache', label: 'Ana\'s ARP cache', sub: '(empty)', kind: 'data', icon: 'table', x: 150, y: 430, w: 230 },
+  ],
+  edges: [
+    { id: 'a-s', from: 'ana', to: 'sw', both: true },
+    { id: 's-r', from: 'sw', to: 'rtr', both: true },
+    { id: 's-m', from: 'sw', to: 'mal', both: true },
+    { id: 'a-c', from: 'ana', to: 'cache', dashed: true, oneway: false },
+  ],
+  steps: [
+    {
+      title: 'An IP address, but no MAC',
+      text: [
+        'Ana\'s laptop wants to send a packet to the internet, so it goes to the gateway <code>192.168.1.1</code>.',
+        'But on the link, frames are addressed by MAC. The laptop needs the router\'s MAC address, and its cache is empty.',
+      ],
+      focus: ['ana', 'cache', 'rtr', 'a-c'],
+      states: { cache: 'warn' },
+      callout: { node: 'ana', text: 'next hop 192.168.1.1, MAC = ?', below: true },
+    },
+    {
+      title: '"Who has 192.168.1.1?"',
+      text: [
+        'The laptop broadcasts an <b>ARP request</b> to <code>ff:ff:ff:ff:ff:ff</code>: "Who has 192.168.1.1? Tell 192.168.1.20."',
+        'Every device on the link receives it, Mallory included.',
+      ],
+      focus: ['ana', 'sw', 'rtr', 'mal', 'a-s', 's-r', 's-m'],
+      flows: [
+        { edge: 'a-s', label: 'who has .1?', tone: 'warn' },
+        { edge: 's-r', tone: 'warn', delay: 1.0 },
+        { edge: 's-m', tone: 'warn', delay: 1.0 },
+      ],
+    },
+    {
+      title: 'The owner answers',
+      text: [
+        'Only the router owns <code>192.168.1.1</code>, so only it replies, straight to Ana: an <b>ARP reply</b> saying "192.168.1.1 is at 58:ef:68:00:00:01".',
+        'Mallory ignores the request.',
+      ],
+      focus: ['ana', 'sw', 'rtr', 'a-s', 's-r'],
+      flows: [
+        { edge: 's-r', label: '.1 is at 58:ef…', tone: 'good', reverse: true },
+        { edge: 'a-s', tone: 'good', reverse: true, delay: 1.0 },
+      ],
+      states: { rtr: 'good' },
+    },
+    {
+      title: 'Cache it, then send',
+      text: [
+        'The laptop stores the pair in its <b>ARP cache</b>, typically for a few minutes, so it does not ask before every packet.',
+        'Now each packet for the internet goes in a frame addressed to the router\'s MAC.',
+      ],
+      focus: ['ana', 'cache', 'sw', 'rtr', 'a-c', 'a-s', 's-r'],
+      flows: [
+        { edge: 'a-c', label: 'store', tone: 'good' },
+        { edge: 'a-s', label: 'frame to 58:ef…', delay: 0.8 },
+        { edge: 's-r', delay: 1.8 },
+      ],
+      states: { cache: 'good' },
+      subs: { cache: '192.168.1.1 → 58:ef:68:00:00:01' },
+      takeaway: 'ARP: broadcast the question, cache the unicast answer.',
+    },
+    {
+      title: 'ARP believes anyone',
+      text: [
+        'ARP has no proof of who is speaking. Mallory sends Ana an unrequested reply: "192.168.1.1 is at 02:66:66:66:66:66", and repeats it every few seconds.',
+        'Ana\'s laptop overwrites its cache. This is <b>ARP spoofing</b>.',
+      ],
+      focus: ['mal', 'sw', 'ana', 'cache', 's-m', 'a-s', 'a-c'],
+      flows: [
+        { edge: 's-m', label: '.1 is at 02:66…', tone: 'bad', reverse: true },
+        { edge: 'a-s', tone: 'bad', reverse: true, delay: 1.0 },
+        { edge: 'a-c', label: 'overwrite', tone: 'bad', delay: 1.8 },
+      ],
+      states: { cache: 'bad', mal: 'warn' },
+      subs: { cache: '192.168.1.1 → 02:66:66:66:66:66' },
+    },
+    {
+      title: 'Mallory in the middle',
+      text: [
+        'Ana\'s frames now go to Mallory, who reads them and passes them on to the real router, so nothing looks broken: a <b>man-in-the-middle</b>.',
+        'Defenses: switches that check ARP replies against DHCP records, and encryption (HTTPS, VPN) so what she sees is unreadable.',
+      ],
+      focus: ['ana', 'sw', 'mal', 'rtr', 'a-s', 's-m', 's-r'],
+      flows: [
+        { edge: 'a-s', label: 'to 02:66…', tone: 'bad' },
+        { edge: 's-m', tone: 'bad', delay: 1.0 },
+        { edge: 's-r', label: 'relayed', tone: 'warn', delay: 2.0 },
+      ],
+      states: { mal: 'bad', cache: 'bad' },
+      metrics: [{ label: 'Ana notices', value: 'nothing', tone: 'bad' }],
+      takeaway: 'ARP trusts every answer on the link, so anyone on it can redirect your traffic.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Ana\'s laptop sends a packet to 8.8.8.8. Whose MAC address does it ARP for?',
+      options: ['8.8.8.8\'s', 'The default gateway\'s', 'The DNS server\'s', 'Its own'],
+      answer: 1,
+      why: '8.8.8.8 is not on her subnet, so the frame goes to the next hop, the gateway. ARP only resolves addresses on the local link.',
+    },
+    {
+      q: 'Why can Mallory poison Ana\'s ARP cache?',
+      options: ['ARP replies are encrypted with a weak key', 'ARP has no authentication: hosts accept replies from anyone on the link', 'Mallory controls the DNS server', 'The router forwards ARP to the internet'],
+      answer: 1,
+      why: 'ARP was designed for trusted links. Any device can claim any IP address, and most hosts update their cache when told.',
+    },
+  ],
+  readMore: [
+    { title: 'Internet (IP)', url: 'https://book.systemsapproach.org/internetworking/basic-ip.html' },
+  ],
+});
