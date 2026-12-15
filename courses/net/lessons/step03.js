@@ -64,7 +64,7 @@ window.LESSONS.push({
       flows: [{ edge: 'a-t', label: 'to .30', tone: 'good' }],
       states: { tv: 'good', o1: 'good', o2: 'good', o3: 'good' },
       subs: { o1: 'vs 192', o2: 'vs 168', o3: 'vs 1', o4: 'vs 30' },
-      callout: { node: 'tv', text: '192.168.1 = 192.168.1 → local', below: false },
+      callout: { node: 'o2', text: '192.168.1 = 192.168.1 → local', below: true },
     },
     {
       title: 'Other subnet: send it to the gateway',
