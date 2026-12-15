@@ -133,3 +133,134 @@ window.LESSONS.push({
     { title: 'TCP', url: 'https://book.systemsapproach.org/e2e/tcp.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'sliding-window',
+  step: 7,
+  title: 'Sliding windows',
+  summary: 'Sending one segment per round trip leaves a 100 Mbit/s link almost idle; a window of segments in flight fixes it, and window ÷ RTT sets the speed limit.',
+  groups: [
+    { id: 'w1', label: 'window = 4', x: 160, y: 345, w: 320, h: 95, appear: 2, hide: 3 },
+    { id: 'w2', label: 'window = 4, slid by 2', x: 320, y: 345, w: 320, h: 95, appear: 3, hide: 4 },
+  ],
+  nodes: [
+    { id: 'snd', label: 'Sender', sub: 'big file', kind: 'external', tag: 'server', icon: 'server', x: 150, y: 120, w: 180 },
+    { id: 'rcv', label: 'Receiver', sub: 'Ana\'s laptop', kind: 'user', icon: 'laptop', x: 810, y: 120, w: 180 },
+    { id: 'c1', label: '1', kind: 'cell', x: 200, y: 400, w: 56 },
+    { id: 'c2', label: '2', kind: 'cell', x: 280, y: 400, w: 56 },
+    { id: 'c3', label: '3', kind: 'cell', x: 360, y: 400, w: 56 },
+    { id: 'c4', label: '4', kind: 'cell', x: 440, y: 400, w: 56 },
+    { id: 'c5', label: '5', kind: 'cell', x: 520, y: 400, w: 56 },
+    { id: 'c6', label: '6', kind: 'cell', x: 600, y: 400, w: 56 },
+    { id: 'c7', label: '7', kind: 'cell', x: 680, y: 400, w: 56 },
+    { id: 'c8', label: '8', kind: 'cell', x: 760, y: 400, w: 56 },
+  ],
+  edges: [
+    { id: 'data', from: 'snd', to: 'rcv', label: 'link 100 Mbit/s', bend: -60 },
+    { id: 'ack', from: 'rcv', to: 'snd', label: 'ACKs', bend: -60 },
+  ],
+  steps: [
+    {
+      title: 'Stop-and-wait: one segment per round trip',
+      text: [
+        'The simplest reliable sender sends one segment (1,460 bytes), then waits for its ACK before the next. That is <b>stop-and-wait</b>.',
+        'With a 100 ms RTT it moves 1,460 bytes every 100 ms: about 0.12 Mbit/s.',
+      ],
+      focus: ['snd', 'rcv', 'data', 'ack', 'c1'],
+      flows: [
+        { edge: 'data', label: '1', once: true },
+        { edge: 'ack', label: 'ACK', tone: 'good', delay: 1.6, once: true },
+      ],
+      states: { c1: 'warn' },
+      metrics: [{ label: 'RTT', value: '100 ms', tone: 'info' }, { label: 'Throughput', value: '0.12 Mbit/s', tone: 'bad' }],
+    },
+    {
+      title: 'The link is idle 99.9% of the time',
+      text: [
+        'Putting 1,460 bytes on a 100 Mbit/s link takes about 0.12 ms. Then the link sits <b>idle</b> for the rest of the 100 ms round trip.',
+        'The bottleneck is not the link. It is the waiting.',
+      ],
+      focus: ['data', 'snd', 'rcv'],
+      flows: [{ edge: 'data', label: '2', once: true }],
+      states: { c1: 'good', c2: 'warn', snd: 'warn' },
+      subs: { snd: 'waiting for ACK…' },
+      metrics: [{ label: 'Link busy', value: '0.1%', tone: 'bad' }, { label: 'Link idle', value: '99.9%', tone: 'bad' }],
+    },
+    {
+      title: 'A window: many segments in flight',
+      text: [
+        'A <b>sliding window</b> lets the sender have several unacknowledged segments in flight. With a window of 4 (toy), segments 1–4 leave back to back.',
+        'The sender only waits when all 4 are out and none is ACKed yet.',
+      ],
+      focus: ['snd', 'rcv', 'data', 'w1', 'c1', 'c2', 'c3', 'c4'],
+      flows: [{ edge: 'data', label: '1–4', count: 4 }],
+      states: { c1: 'warn', c2: 'warn', c3: 'warn', c4: 'warn' },
+      subs: { snd: '4 in flight' },
+      metrics: [{ label: 'In flight', value: '4 segments', tone: 'good' }],
+    },
+    {
+      title: 'Each ACK slides the window',
+      text: [
+        'ACKs for 1 and 2 come back, so the window <b>slides</b> forward by two: segments 5 and 6 may leave right away.',
+        'The window always covers the oldest unACKed segment plus the next few.',
+      ],
+      focus: ['snd', 'rcv', 'ack', 'data', 'w2', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6'],
+      flows: [
+        { edge: 'ack', label: 'ACK 1, 2', tone: 'good' },
+        { edge: 'data', label: '5, 6', count: 2, delay: 1.4 },
+      ],
+      states: { c1: 'good', c2: 'good', c3: 'warn', c4: 'warn', c5: 'warn', c6: 'warn' },
+      subs: { snd: '3–6 in flight' },
+    },
+    {
+      title: 'Speed limit: window ÷ RTT',
+      text: [
+        'At most one window is sent per round trip, so <b>throughput ≤ window ÷ RTT</b>. A classic 64 KB window over 100 ms gives 640 KB/s, about 5 Mbit/s.',
+        'That is the cap even on a 100 Mbit/s link.',
+      ],
+      focus: ['snd', 'rcv', 'data', 'ack'],
+      flows: [
+        { edge: 'data', label: '64 KB', count: 3 },
+        { edge: 'ack', label: 'ACKs', tone: 'good', delay: 1.6, count: 3 },
+      ],
+      states: { c1: 'good', c2: 'good', c3: 'good', c4: 'good', c5: 'good', c6: 'good', c7: 'good', c8: 'good', snd: 'warn' },
+      subs: { snd: 'window 64 KB' },
+      metrics: [{ label: 'Window', value: '64 KB', tone: 'info' }, { label: 'Throughput', value: '~5 Mbit/s', tone: 'warn' }],
+      takeaway: 'Throughput ≤ window ÷ RTT, whatever the link speed.',
+    },
+    {
+      title: 'Filling the link needs a bigger window',
+      text: [
+        'To fill 100 Mbit/s at 100 ms RTT, 1.25 MB must be in flight. TCP\'s window field is 16 bits (max 64 KB), so the <b>window scale</b> option multiplies it, up to about 1 GB.',
+        'Modern systems turn it on by default.',
+      ],
+      focus: ['snd', 'rcv', 'data', 'ack'],
+      flows: [
+        { edge: 'data', label: '1.25 MB', tone: 'good', count: 5 },
+        { edge: 'ack', label: 'ACKs', tone: 'good', delay: 1.6, count: 3 },
+      ],
+      states: { snd: 'good', rcv: 'good' },
+      subs: { snd: 'window 1.25 MB' },
+      metrics: [{ label: 'Window', value: '1.25 MB', tone: 'good' }, { label: 'Throughput', value: '100 Mbit/s', tone: 'good' }],
+      takeaway: 'Window ≥ link speed × RTT, or the link waits.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A transfer uses a 32 KB window over a path with 200 ms RTT. Roughly what is its top speed?',
+      options: ['160 KB/s (about 1.3 Mbit/s)', '32 KB/s', '6.4 MB/s', 'Whatever the link speed is'],
+      answer: 0,
+      why: 'One window per round trip: 32 KB ÷ 0.2 s = 160 KB/s, no matter how fast the link is.',
+    },
+    {
+      q: 'What makes stop-and-wait slow on a long path?',
+      options: ['Segments are too large', 'The sender idles for a full RTT after every segment', 'ACKs are bigger than data'],
+      answer: 1,
+      why: 'Sending takes a fraction of a millisecond; the rest of each round trip is spent waiting. A window fills that wait with more segments.',
+    },
+  ],
+  readMore: [
+    { title: 'Reliable transmission', url: 'https://book.systemsapproach.org/direct/reliable.html' },
+    { title: 'TCP', url: 'https://book.systemsapproach.org/e2e/tcp.html' },
+  ],
+});
