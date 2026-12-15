@@ -313,7 +313,7 @@ window.LESSONS.push({
       title: 'Mallory announces a more specific block',
       text: [
         'Mallory\'s network, AS64511, announces <code>198.51.100.0/25</code> with origin AS64511: half of the bank\'s /24. Many networks drop routes longer than /24, but the cloud does not filter its customer.',
-        'This is a <b>hijack</b>. A mistaken announcement by a confused network (a <b>route leak</b>) does the same damage.',
+        'This is a <b>hijack</b>. A mistaken announcement by a confused network (a route leak) does the same damage.',
       ],
       focus: ['mal', 'cl', 'isp', 'm-c', 'c-i'],
       flows: [
@@ -341,7 +341,7 @@ window.LESSONS.push({
       title: 'RPKI: signed proof of who may announce',
       text: [
         'The fix: the bank publishes a signed <b>ROA</b> in RPKI: "198.51.100.0/24, max length /24, origin AS64502".',
-        'The ISP checks every route against it. Mallory\'s /25 has the wrong origin and is too long: <b>invalid</b>, rejected. Ana\'s traffic goes back via Transit.',
+        'The ISP checks every route against it. Mallory\'s /25 has the wrong origin and is too long: invalid, rejected. Ana\'s traffic goes back via Transit.',
       ],
       focus: ['roa', 'isp', 'tr', 'bank', 'cl', 'mal', 't-i', 'b-t', 'c-i'],
       flows: [

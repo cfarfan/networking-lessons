@@ -144,7 +144,7 @@ window.LESSONS.push({
       flows: [{ edge: 'a-w', label: 'data + CRC' }],
       states: { ana: 'pulse' },
       callout: { node: 'ana', text: 'CRC-32 = 8f3a21c4 (example)', below: true },
-      metrics: [{ label: 'Check field', value: '4 B', tone: 'info' }, { label: 'Overhead', value: '0.3 %', tone: 'good' }],
+      metrics: [{ label: 'Check field', value: '4 B', tone: 'info' }, { label: 'Overhead', value: '0.3%', tone: 'good' }],
     },
     {
       title: 'Noise flips one bit',

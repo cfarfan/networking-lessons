@@ -8,7 +8,7 @@ window.LESSONS.push({
     { id: 'ana', label: 'Ana', sub: 'café Wi-Fi', kind: 'user', icon: 'laptop', x: 95, y: 340, w: 140 },
     { id: 'router', label: 'Café router', sub: 'Wi-Fi to cable', kind: 'infra', icon: 'route', x: 343, y: 340, w: 150 },
     { id: 'isp', label: 'ISP', sub: 'provider', kind: 'external', icon: 'globe', x: 591, y: 340, w: 140 },
-    { id: 'dns', label: 'DNS resolver', sub: 'names → addresses', kind: 'service', icon: 'book', x: 591, y: 120, w: 180, appear: 1 },
+    { id: 'dns', label: 'DNS resolver', sub: 'names → addresses', kind: 'service', icon: 'search', x: 591, y: 120, w: 180, appear: 1 },
     { id: 'shop', label: 'shop.example', sub: 'web server', kind: 'service', icon: 'server', x: 849, y: 340, w: 170 },
   ],
   edges: [
@@ -54,7 +54,7 @@ window.LESSONS.push({
       title: 'Then: open a connection (TCP)',
       text: [
         'Now the laptop knows where to go. It opens a <b>TCP connection</b> with a handshake: SYN out, SYN-ACK back, then an ACK that leaves right before the next message.',
-        'That costs one round trip, or <b>RTT</b>: 40 ms from the café to the shop and back.',
+        'That costs one round trip, or RTT: 40 ms from the café to the shop and back.',
       ],
       focus: ['ana', 'router', 'isp', 'shop', 'a-r', 'r-i', 'i-s'],
       flows: [
@@ -246,7 +246,7 @@ window.LESSONS.push({
       ],
       states: { shop: 'good' },
       subs: { data: 'up to 1,460 B' },
-      metrics: [{ label: 'MTU', value: '1,500 B', tone: 'info' }, { label: 'Max data', value: '1,460 B', tone: 'good' }, { label: 'Header cost', value: '2.7 %', tone: 'good' }],
+      metrics: [{ label: 'MTU', value: '1,500 B', tone: 'info' }, { label: 'Max data', value: '1,460 B', tone: 'good' }, { label: 'Header cost', value: '2.7%', tone: 'good' }],
       takeaway: 'Data inside TCP inside IP inside a frame; routers rewrite the frame, the packet travels end to end.',
     },
   ],

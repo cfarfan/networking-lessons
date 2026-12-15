@@ -57,7 +57,7 @@ window.LESSONS.push({
     {
       title: '4. Ack: "It\'s yours for 24 hours"',
       text: [
-        'The router records the <b>lease</b> and confirms with a <b>DHCPACK</b>.',
+        'The router records the <b>lease</b> and confirms with a DHCPACK.',
         'The laptop configures itself: address 192.168.50.23/24, default gateway .1, DNS .1. Four messages, well under a second.',
       ],
       focus: ['ana', 'srv', 'lease', 's-a', 's-l'],
@@ -83,7 +83,7 @@ window.LESSONS.push({
       ],
       states: { lease: 'good' },
       subs: { lease: '192.168.50.23 · renewed · 24 h again' },
-      metrics: [{ label: 'Renew at', value: '12 h (50 %)', tone: 'info' }],
+      metrics: [{ label: 'Renew at', value: '12 h (50%)', tone: 'info' }],
       takeaway: 'DHCP hands out address, mask, gateway and DNS, on a timer.',
     },
   ],
@@ -263,7 +263,7 @@ window.LESSONS.push({
     {
       title: 'Your router\'s "public" address isn\'t public',
       text: [
-        'The home router\'s outside address is 100.64.12.34. That is in <b>100.64.0.0/10</b>, a block reserved for ISPs\' internal use.',
+        'The home router\'s outside address is 100.64.12.34. That is in 100.64.0.0/10, a block reserved for ISPs\' internal use.',
         'The ISP is out of IPv4 addresses, so it puts thousands of homes behind a second NAT of its own: <b>carrier-grade NAT</b> (CGNAT).',
       ],
       focus: ['home', 'cg', 'h-g'],
@@ -392,7 +392,7 @@ window.LESSONS.push({
     {
       title: 'SLAAC: devices configure themselves',
       text: [
-        'The router announces "this link is <code>2001:db8:4a00:1201::/64</code>" in a <b>router advertisement</b>. Ana\'s laptop adds its own 64-bit interface ID, usually random.',
+        'The router announces "this link is <code>2001:db8:4a00:1201::/64</code>" in a router advertisement. Ana\'s laptop adds its own 64-bit interface ID, usually random.',
         'That is <b>SLAAC</b> (stateless address autoconfiguration): no DHCP server needed.',
       ],
       focus: ['rtr', 'ana', 'r-a'],

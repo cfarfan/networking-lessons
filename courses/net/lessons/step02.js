@@ -191,7 +191,7 @@ window.LESSONS.push({
       title: 'A trunk carries tagged frames',
       text: [
         'To leave its VLAN, a frame must go through a router. One cable to the router carries both VLANs: a <b>trunk</b>.',
-        'On a trunk each frame gets a 4-byte <b>802.1Q</b> tag with its VLAN number (12 bits, so up to 4,094 VLANs).',
+        'On a trunk each frame gets a 4-byte 802.1Q tag with its VLAN number (12 bits, so up to 4,094 VLANs).',
       ],
       focus: ['sw', 'rtr', 'ana', 'a-s', 's-r'],
       flows: [
@@ -295,13 +295,13 @@ window.LESSONS.push({
         { edge: '3-2', tone: 'bad', count: 3, duration: 0.9, delay: 0.6 },
       ],
       states: { s1: 'bad', s2: 'bad', s3: 'bad', ben: 'bad' },
-      metrics: [{ label: 'Link use', value: '100 %', tone: 'bad' }, { label: 'Frames lost', value: 'most', tone: 'bad' }],
+      metrics: [{ label: 'Link use', value: '100%', tone: 'bad' }, { label: 'Frames lost', value: 'most', tone: 'bad' }],
     },
     {
       title: 'Spanning tree blocks one port',
       text: [
         'With the <b>spanning tree protocol</b>, switches exchange small messages (BPDUs) and elect a root: the lowest ID, switch 1.',
-        'Each switch keeps its best path to the root. On the backup cable, switch 3\'s port loses and is <b>blocked</b>: no data frames pass. The loop is gone.',
+        'Each switch keeps its best path to the root. On the backup cable, switch 3\'s port loses and is blocked: no data frames pass. The loop is gone.',
       ],
       focus: ['s1', 's2', 's3', '2-1', '1-3'],
       states: { s1: 'good', s3: 'warn' },
