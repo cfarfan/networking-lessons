@@ -182,7 +182,7 @@ window.LESSONS.push({
     {
       title: 'Absorb it upstream',
       text: [
-        'The link is full before the server sees a single packet, so the defence must sit upstream. A <b>scrubbing network</b> announces the server\'s address by anycast from many sites.',
+        'The link is full before the server sees a single packet, so the defense must sit upstream. A <b>scrubbing network</b> announces the server\'s address by anycast from many sites.',
         'Each site takes a slice of the flood, drops DNS answers nobody asked for, and forwards only clean game traffic.',
       ],
       focus: ['players', 'scrub', 'server', 'dns', 'p-x', 'x-s', 'd-x'],

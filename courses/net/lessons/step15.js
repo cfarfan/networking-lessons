@@ -49,7 +49,7 @@ window.LESSONS.push({
       title: 'TTL 2, 3, 4, 5…: one hop further each time',
       text: [
         'Next probes go out with TTL 2, then 3, and so on. Each one dies one router further along, and that router reports back.',
-        'TTL 5 reaches Miami. The time jumps from 8 ms to 62 ms: that is the <b>undersea cable</b> from Peru, thousands of kilometres of fibre.',
+        'TTL 5 reaches Miami. The time jumps from 8 ms to 62 ms: that is the <b>undersea cable</b> from Peru, thousands of kilometers of fiber.',
       ],
       focus: ['ana', 'h1', 'isp', 'mia', 'e1', 'e2', 'e3'],
       flows: [
