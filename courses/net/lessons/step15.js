@@ -213,3 +213,121 @@ window.LESSONS.push({
     { title: 'Network architecture', url: 'https://book.systemsapproach.org/foundation/architecture.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'slow-site-interview',
+  step: 15,
+  title: 'Interview: "the site is slow", find the layer',
+  summary: 'Asked why shop.example is slow, you split one request into DNS, connect, TLS, server wait and download with curl, and the numbers point at the backend, not the network.',
+  nodes: [
+    { id: 'curl', label: 'Your laptop', sub: 'curl -w timings', kind: 'user', icon: 'terminal', x: 120, y: 265, w: 190 },
+    { id: 'dns', label: 'DNS lookup', sub: 'name → address', kind: 'service', icon: 'search', x: 520, y: 75, w: 240 },
+    { id: 'tcp', label: 'TCP connect', sub: 'one round trip', kind: 'service', icon: 'plug', x: 520, y: 170, w: 240 },
+    { id: 'tls', label: 'TLS handshake', sub: 'keys and certificate', kind: 'service', icon: 'lock', x: 520, y: 265, w: 240 },
+    { id: 'ttfb', label: 'Wait for 1st byte', sub: 'server works', kind: 'service', icon: 'clock', x: 520, y: 360, w: 240 },
+    { id: 'dl', label: 'Download', sub: 'body arrives', kind: 'service', icon: 'down', x: 520, y: 455, w: 240 },
+    { id: 'app', label: 'App server', sub: 'request log', kind: 'service', icon: 'server', x: 840, y: 265, w: 190, appear: 5 },
+    { id: 'db', label: 'Database', sub: 'orders table', kind: 'data', icon: 'database', x: 840, y: 440, w: 190, appear: 5 },
+  ],
+  edges: [
+    { id: 'c-d', from: 'curl', to: 'dns' },
+    { id: 'c-t', from: 'curl', to: 'tcp' },
+    { id: 'c-s', from: 'curl', to: 'tls' },
+    { id: 'c-w', from: 'curl', to: 'ttfb' },
+    { id: 'c-l', from: 'curl', to: 'dl' },
+    { id: 'w-a', from: 'ttfb', to: 'app', label: 'look inside', appear: 5 },
+    { id: 'a-db', from: 'app', to: 'db', label: 'query', appear: 5 },
+  ],
+  steps: [
+    {
+      title: '"The site is slow." Measure before guessing',
+      text: [
+        'The interviewer says shop.example feels slow. Don\'t guess. One request passes through layers in order: name, connection, encryption, server, transfer.',
+        'Time each one. <code>curl -w</code> prints the moment each phase ended; these are <b>cumulative</b> times, so subtract to get each layer\'s share.',
+      ],
+      focus: ['curl', 'dns', 'tcp', 'tls', 'ttfb', 'dl'],
+      flows: [
+        { edge: 'c-d', label: '1' }, { edge: 'c-t', label: '2', delay: 0.4 }, { edge: 'c-s', label: '3', delay: 0.8 },
+        { edge: 'c-w', label: '4', delay: 1.2 }, { edge: 'c-l', label: '5', delay: 1.6 },
+      ],
+      callout: { node: 'curl', text: 'dns 0.002 · connect 0.037 · tls 0.110 · first byte 2.510 · total 2.600', below: false },
+      metrics: [{ label: 'Total', value: '2.6 s', tone: 'bad' }],
+    },
+    {
+      title: 'DNS: 2 ms',
+      text: [
+        'The name lookup took 2 ms: the answer came from a nearby cache. DNS is not the problem.',
+        'Had it been 1–2 s, you would look at the <b>resolver</b>: timeouts, a slow upstream, a missing cache.',
+      ],
+      focus: ['curl', 'dns', 'c-d'],
+      flows: [{ edge: 'c-d', label: '2 ms', tone: 'good' }],
+      states: { dns: 'good' },
+      subs: { dns: '2 ms · cached' },
+    },
+    {
+      title: 'Connect 35 ms, TLS 73 ms: the network is fine',
+      text: [
+        'Connect ended at 37 ms, so the TCP handshake took 35 ms: that is one <b>round trip</b> to the server. TLS ended at 110 ms, about two more round trips.',
+        'Both match a healthy 35 ms path. No loss, no detour: the network is not the problem.',
+      ],
+      focus: ['curl', 'tcp', 'tls', 'c-t', 'c-s'],
+      flows: [{ edge: 'c-t', label: '35 ms', tone: 'good' }, { edge: 'c-s', label: '73 ms', tone: 'good', delay: 0.6 }],
+      states: { dns: 'good', tcp: 'good', tls: 'good' },
+      subs: { tcp: '35 ms = 1 RTT', tls: '73 ms ≈ 2 RTT' },
+      metrics: [{ label: 'RTT', value: '35 ms', tone: 'good' }],
+    },
+    {
+      title: 'First byte at 2.51 s: the server sat on it',
+      text: [
+        'The request went out at 0.110 s; the first byte of the answer came back at 2.510 s. That is 2.4 s of <b>time to first byte</b>, minus one round trip for the trip itself.',
+        'For about 2.36 s nothing was on the wire. The server, or something it waits for, was busy.',
+      ],
+      focus: ['curl', 'ttfb', 'c-w'],
+      flows: [{ edge: 'c-w', label: '2.4 s', tone: 'bad' }],
+      states: { dns: 'good', tcp: 'good', tls: 'good', ttfb: 'bad' },
+      subs: { ttfb: '2.4 s' },
+      metrics: [{ label: 'Time to first byte', value: '2.4 s', tone: 'bad' }],
+    },
+    {
+      title: 'Download 90 ms: transfer is fine',
+      text: [
+        'The 120 KB page then arrived in 90 ms. Bandwidth isn\'t the bottleneck, and a CDN wouldn\'t help much: it saves round trips, not 2.4 s of server work.',
+        'Tally: 0.2 s of <b>network</b>, 2.4 s of server. You have found the layer.',
+      ],
+      focus: ['curl', 'dl', 'c-l', 'ttfb'],
+      flows: [{ edge: 'c-l', label: '90 ms', tone: 'good' }],
+      states: { dns: 'good', tcp: 'good', tls: 'good', ttfb: 'bad', dl: 'good' },
+      subs: { dl: '90 ms · 120 KB' },
+      metrics: [{ label: 'Network', value: '0.2 s', tone: 'good' }, { label: 'Server', value: '2.4 s', tone: 'bad' }],
+    },
+    {
+      title: 'Now dig into the backend',
+      text: [
+        'The next step is inside the app: its logs and traces for this request. They show 2.3 s spent in one database query that scans every row of the orders table.',
+        'An index fixes it. Your answer in the interview: measure each layer, find the <b>slow layer</b>, then go deeper only there.',
+      ],
+      focus: ['ttfb', 'app', 'db', 'w-a', 'a-db'],
+      flows: [{ edge: 'w-a', label: 'trace', tone: 'info' }, { edge: 'a-db', label: 'query 2.3 s', tone: 'bad', delay: 0.7 }],
+      states: { dns: 'good', tcp: 'good', tls: 'good', ttfb: 'bad', dl: 'good', db: 'bad' },
+      subs: { db: 'full scan: 2.3 s' },
+      takeaway: 'Slow site? Split the request: DNS, connect, TLS, first byte, download. The biggest gap names the layer.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'curl reports: dns 0.900, connect 0.935, tls 1.010, first byte 1.060, total 1.080 (seconds). Where is most of the time?',
+      options: ['The server', 'DNS resolution', 'The TLS handshake', 'The download'],
+      answer: 1,
+      why: 'The times are cumulative: DNS ended at 0.9 s, and every later phase added under 0.1 s. Look at the resolver.',
+    },
+    {
+      q: 'The TCP connect phase takes 1.03 s to a server that pings at 30 ms. What do you suspect?',
+      options: ['The database', 'The network path: loss or retransmissions on the handshake', 'The browser cache', 'DNS'],
+      answer: 1,
+      why: 'A handshake should cost one round trip. An extra second matches a lost SYN resent after TCP\'s 1 s initial timeout: a network problem.',
+    },
+  ],
+  readMore: [
+    { title: 'Performance: bandwidth and latency', url: 'https://book.systemsapproach.org/foundation/performance.html' },
+  ],
+});
