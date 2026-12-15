@@ -77,7 +77,7 @@ window.LESSONS.push({
       title: 'Now frames go to one port',
       text: [
         'From here on, Ana → Ben goes in port 1 and out port 2, nowhere else. The printer and file server don\'t even see it.',
-        'Each port gets only its own traffic, so two pairs can talk at full speed at the same time.',
+        'Each port gets <b>only its own traffic</b>, so two pairs can talk at full speed at the same time.',
       ],
       focus: ['ana', 'ben', 'sw', 'a-s', 's-b'],
       flows: [
