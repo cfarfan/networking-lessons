@@ -252,7 +252,7 @@ window.LESSONS.push({
     {
       title: 'The port forward that does nothing',
       text: [
-        'Ana set up a port forward on her home router: port 8080 → the camera. From work, her phone tries to connect to her home\'s address.',
+        'Ana set up a <b>port forward</b> on her home router: port 8080 → the camera. From work, her phone tries to connect to her home\'s address.',
         'Nothing answers. The home router\'s rule is correct, so where does the packet die?',
       ],
       focus: ['cam', 'home', 'cg', 'ana', 'g-a'],
