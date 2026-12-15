@@ -202,3 +202,129 @@ window.LESSONS.push({
     { title: 'RFC 8489: STUN', url: 'https://www.rfc-editor.org/rfc/rfc8489' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'forward-proxy',
+  step: 13,
+  title: 'Forward proxies',
+  summary: 'An office of 200 people sends its web traffic through one proxy that caches, filters, tunnels HTTPS with CONNECT, and can only read HTTPS if every laptop trusts the office\'s own CA.',
+  nodes: [
+    { id: 'staff', label: 'Office staff', sub: '200 people', kind: 'user', icon: 'users', x: 105, y: 290, w: 170 },
+    { id: 'proxy', label: 'Forward proxy', sub: 'acts for the staff', kind: 'infra', icon: 'shield', x: 470, y: 290, w: 200 },
+    { id: 'news', label: 'news.example', sub: 'plain HTTP', kind: 'external', icon: 'globe', x: 820, y: 105, w: 200 },
+    { id: 'shop', label: 'shop.example', sub: 'HTTPS', kind: 'external', icon: 'lock', x: 820, y: 290, w: 200 },
+    { id: 'games', label: 'games.example', sub: 'blocked by policy', kind: 'external', icon: 'globe', x: 820, y: 470, w: 200, appear: 2, hide: 5 },
+    { id: 'ca', label: 'Office CA', sub: 'installed on all laptops', kind: 'data', icon: 'key', x: 470, y: 470, w: 230, appear: 4, hide: 5 },
+    { id: 'git', label: 'git.example', sub: 'SSH on port 22', kind: 'external', icon: 'terminal', x: 820, y: 470, w: 200, appear: 5 },
+  ],
+  edges: [
+    { id: 's-p', from: 'staff', to: 'proxy', label: 'web traffic' },
+    { id: 'p-n', from: 'proxy', to: 'news', label: 'GET' },
+    { id: 'p-s', from: 'proxy', to: 'shop', label: 'TCP tunnel', appear: 3 },
+    { id: 'p-g', from: 'proxy', to: 'games', label: 'blocked', dashed: true, appear: 2 },
+    { id: 'ca-p', from: 'ca', to: 'proxy', label: 'signs fake certs', dashed: true, appear: 4 },
+    { id: 'p-t', from: 'proxy', to: 'git', label: 'SOCKS5', appear: 5 },
+  ],
+  steps: [
+    {
+      title: 'One machine fetches for everyone',
+      text: [
+        'Every browser in the office is set to send its requests to one <b>forward proxy</b>. The proxy fetches the page and passes it back.',
+        'It acts for the clients: news.example sees the proxy\'s address, never the 200 people behind it.',
+      ],
+      focus: ['staff', 'proxy', 'news', 's-p', 'p-n'],
+      flows: [
+        { edge: 's-p', label: 'GET news' }, { edge: 'p-n', label: 'GET', delay: 0.7 },
+        { edge: 'p-n', label: 'page', tone: 'good', reverse: true, delay: 1.4 }, { edge: 's-p', label: 'page', tone: 'good', reverse: true, delay: 2.0 },
+      ],
+      metrics: [{ label: 'Staff', value: '200', tone: 'info' }, { label: 'Address seen by sites', value: '1', tone: 'info' }],
+    },
+    {
+      title: 'Cache: download once, serve 200 times',
+      text: [
+        'Monday morning all 200 laptops want the same 80 MB update. The proxy downloads it once and keeps a copy: a <b>cache</b>.',
+        'The other 199 requests are served from the office, fast, without touching the internet link.',
+      ],
+      focus: ['staff', 'proxy', 'news', 's-p', 'p-n'],
+      flows: [
+        { edge: 'p-n', label: '80 MB, once', reverse: true },
+        { edge: 's-p', label: 'from cache', tone: 'good', reverse: true, delay: 0.8, count: 3 },
+      ],
+      states: { proxy: 'good' },
+      subs: { proxy: 'cache: update.bin' },
+      metrics: [{ label: 'Internet traffic', value: '80 MB, not 16 GB', tone: 'good' }],
+    },
+    {
+      title: 'Filter: some sites are off limits',
+      text: [
+        'Office policy blocks gaming sites. A request for games.example never leaves the building; the proxy answers <b>403 Forbidden</b> itself.',
+        'It can log who asked for what, too, which is part of why companies run one.',
+      ],
+      focus: ['staff', 'proxy', 'games', 's-p', 'p-g'],
+      flows: [{ edge: 's-p', label: 'GET games' }, { edge: 's-p', label: '403', tone: 'bad', reverse: true, delay: 1.0 }],
+      states: { games: 'bad' },
+      subs: { proxy: 'filter + cache' },
+    },
+    {
+      title: 'HTTPS: CONNECT opens a blind tunnel',
+      text: [
+        'For https://shop.example the browser sends <code>CONNECT shop.example:443</code>. The proxy opens a TCP connection and from then on just copies bytes both ways.',
+        'TLS runs inside that <b>tunnel</b>, end to end. The proxy knows the host name, but not the pages, the cart or the password.',
+      ],
+      focus: ['staff', 'proxy', 'shop', 's-p', 'p-s'],
+      flows: [
+        { edge: 's-p', label: 'CONNECT :443' }, { edge: 'p-s', label: 'TCP open', delay: 0.7 },
+        { edge: 's-p', label: 'TLS bytes', tone: 'good', delay: 1.5 }, { edge: 'p-s', label: 'TLS bytes', tone: 'good', delay: 2.1 },
+      ],
+      states: { shop: 'good' },
+      callout: { node: 'proxy', text: 'sees: shop.example:443 · not: /cart, passwords', below: true },
+    },
+    {
+      title: 'Reading HTTPS takes the office\'s own CA',
+      text: [
+        'To inspect HTTPS, the proxy must end TLS itself and show the laptop a certificate for shop.example that it made up.',
+        'That only works because IT installed an <b>office CA</b> on every laptop, so the fake is trusted. Apps that pin their certificates refuse it.',
+      ],
+      focus: ['proxy', 'ca', 'staff', 'shop', 'ca-p', 's-p', 'p-s'],
+      flows: [
+        { edge: 'ca-p', label: 'cert for shop', tone: 'warn' },
+        { edge: 's-p', label: 'TLS to proxy', tone: 'warn', delay: 0.8 },
+        { edge: 'p-s', label: 'new TLS', tone: 'warn', delay: 1.5 },
+      ],
+      labels: { 'p-s': 'second TLS' },
+      states: { proxy: 'warn' },
+      subs: { proxy: 'reads HTTPS' },
+      callout: { node: 'staff', text: 'certificate issuer: Office CA', below: true },
+    },
+    {
+      title: 'SOCKS: a proxy for any TCP',
+      text: [
+        'HTTP proxies understand web requests. A <b>SOCKS5</b> proxy works one level lower: the client names a host and port, and SOCKS relays any TCP connection there.',
+        'So Ben\'s <code>git push</code> over SSH to git.example on port 22 can use the same exit.',
+      ],
+      focus: ['staff', 'proxy', 'git', 's-p', 'p-t'],
+      flows: [{ edge: 's-p', label: 'SOCKS5: git.example:22' }, { edge: 'p-t', label: 'SSH bytes', tone: 'good', delay: 0.9 }],
+      labels: { 's-p': 'SOCKS5', 'p-s': 'TCP tunnel' },
+      states: { git: 'good' },
+      subs: { proxy: 'acts for the staff' },
+      takeaway: 'A forward proxy acts for clients: it caches, filters and tunnels, and only sees inside HTTPS if you trust its CA.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Through an office proxy using CONNECT (no TLS interception), what can the proxy log when Ana visits https://bank.example/accounts?',
+      options: ['The full URL /accounts', 'Only that she connected to bank.example on port 443, and how much data moved', 'Her account balance', 'Nothing, not even the host name'],
+      answer: 1,
+      why: 'CONNECT names the host and port, then TLS hides everything inside the tunnel: path, headers and content.',
+    },
+    {
+      q: 'A company proxy reads employees\' HTTPS traffic without browser warnings. What must be true?',
+      options: ['The proxy has the sites\' private keys', 'The company\'s own CA is trusted on the laptops', 'The sites use HTTP/1.1', 'The proxy uses SOCKS5'],
+      answer: 1,
+      why: 'The proxy forges certificates on the fly; browsers accept them only because the company CA was installed as trusted.',
+    },
+  ],
+  readMore: [
+    { title: 'RFC 1928: SOCKS v5', url: 'https://www.rfc-editor.org/rfc/rfc1928' },
+  ],
+});
