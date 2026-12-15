@@ -212,3 +212,105 @@ window.LESSONS.push({
     { title: 'RFC 6455: The WebSocket protocol', url: 'https://www.rfc-editor.org/rfc/rfc6455' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'streaming-backpressure',
+  step: 11,
+  title: 'Streaming a response, and backpressure',
+  summary: 'A server streams a 4 GB file to a phone that reads 2 MB/s; without backpressure its memory climbs to 2 GB, with it memory stays flat.',
+  nodes: [
+    { id: 'file', label: 'Backup file', sub: '4 GB · disk 500 MB/s', kind: 'data', icon: 'file', x: 130, y: 120, w: 210 },
+    { id: 'app', label: 'Download server', sub: 'memory: 50 MB', kind: 'service', icon: 'server', x: 480, y: 120, w: 210 },
+    { id: 'buf', label: 'Socket buffer', sub: 'kernel · ~4 MB', kind: 'data', icon: 'memory', x: 480, y: 420, w: 200 },
+    { id: 'ana', label: 'Ana\'s phone', sub: 'reads 2 MB/s on 4G', kind: 'user', icon: 'mobile', x: 855, y: 420, w: 190 },
+  ],
+  edges: [
+    { id: 'f-a', from: 'file', to: 'app', label: 'read 64 KB' },
+    { id: 'a-b', from: 'app', to: 'buf', label: 'write', bend: 45 },
+    { id: 'b-p', from: 'buf', to: 'ana', label: 'data', bend: -30 },
+    { id: 'p-b', from: 'ana', to: 'buf', label: 'ACKs', bend: -30, dashed: true, appear: 1 },
+    { id: 'b-a', from: 'buf', to: 'app', label: 'full: wait', bend: 45, dashed: true, appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'Send the body piece by piece',
+      text: [
+        'Ana downloads a 4 GB backup. The server never loads it whole: it reads 64 KB, writes it to the socket, reads the next piece. That is <b>streaming</b>.',
+        'HTTP/1.1 uses chunked transfer when the size isn\'t known yet (an AI model\'s tokens); HTTP/2 sends DATA frames. Same idea.',
+      ],
+      focus: ['file', 'app', 'buf', 'ana', 'f-a', 'a-b', 'b-p'],
+      flows: [{ edge: 'f-a', label: 'chunk' }, { edge: 'a-b', label: 'chunk', delay: 0.6 }, { edge: 'b-p', label: 'chunk', delay: 1.2 }],
+      metrics: [{ label: 'File', value: '4 GB', tone: 'info' }, { label: 'Server memory', value: '50 MB', tone: 'good' }],
+    },
+    {
+      title: 'The reader is 250× slower',
+      text: [
+        'The disk gives 500 MB/s; Ana\'s phone on 4G takes 2 MB/s. TCP\'s <b>receive window</b> tells the server how much more the phone can accept.',
+        'Soon the window is full and the kernel\'s socket buffer, a few MB, is full too. Data can only leave as fast as Ana reads.',
+      ],
+      focus: ['buf', 'ana', 'b-p', 'p-b'],
+      flows: [{ edge: 'b-p', label: 'segment' }, { edge: 'p-b', label: 'window: 0', tone: 'warn', delay: 1.0 }],
+      states: { buf: 'warn', ana: 'warn' },
+      subs: { buf: 'kernel · 4 MB, full' },
+      metrics: [{ label: 'Disk', value: '500 MB/s', tone: 'info' }, { label: 'Phone', value: '2 MB/s', tone: 'warn' }],
+    },
+    {
+      title: 'Ignore it, and memory explodes',
+      text: [
+        'A naive server keeps reading the file anyway and queues every chunk it can\'t send in its own memory.',
+        'Four seconds later 2 GB is waiting in RAM. Ten slow downloads like Ana\'s and the process runs out of memory and is killed.',
+      ],
+      focus: ['file', 'app', 'f-a', 'a-b'],
+      flows: [
+        { edge: 'f-a', label: 'chunk', tone: 'bad', count: 3 },
+        { edge: 'a-b', label: 'blocked', tone: 'warn', delay: 0.8 },
+      ],
+      states: { app: 'bad', buf: 'warn' },
+      subs: { app: 'memory: 2 GB queued' },
+      metrics: [{ label: 'Server memory', value: '2 GB', tone: 'bad' }, { label: '10 such users', value: 'out of memory', tone: 'bad' }],
+      callout: { node: 'app', text: 'queue: 32,000 chunks and growing', below: true },
+    },
+    {
+      title: 'Backpressure: the full buffer says "wait"',
+      text: [
+        'The fix is <b>backpressure</b>. When the socket buffer is full, a write blocks or returns "not now" (in Node, <code>write()</code> returns false).',
+        'The server listens: it stops reading the file until the buffer drains. Nothing piles up in its memory.',
+      ],
+      focus: ['app', 'buf', 'b-a', 'a-b', 'file'],
+      flows: [{ edge: 'b-a', label: 'pause', tone: 'warn' }],
+      states: { app: 'good', buf: 'warn' },
+      subs: { app: 'memory: 50 MB, paused' },
+      metrics: [{ label: 'Server memory', value: '50 MB', tone: 'good' }],
+    },
+    {
+      title: 'The slowest reader sets the pace',
+      text: [
+        'Ana\'s phone reads, ACKs open the window, the buffer drains and the server reads the next 64 KB. The whole chain runs at 2 MB/s.',
+        'The same chain covers an AI token stream: a slow client slows the server\'s writes instead of filling its memory.',
+      ],
+      focus: ['file', 'app', 'buf', 'ana', 'f-a', 'a-b', 'b-p', 'p-b', 'b-a'],
+      flows: [
+        { edge: 'p-b', label: 'window open', tone: 'good' },
+        { edge: 'b-a', label: 'drained', tone: 'good', delay: 0.6 },
+        { edge: 'f-a', label: 'chunk', tone: 'good', delay: 1.2 },
+        { edge: 'a-b', label: 'chunk', tone: 'good', delay: 1.8 },
+      ],
+      labels: { 'b-a': 'drained: go' },
+      states: { app: 'good', buf: 'good', ana: 'good' },
+      subs: { app: 'memory: 50 MB, flat', buf: 'kernel · ~4 MB' },
+      metrics: [{ label: 'Server memory', value: '50 MB, flat', tone: 'good' }, { label: 'Speed', value: '2 MB/s end to end', tone: 'info' }],
+      takeaway: 'Never buffer without a limit: when the reader is slow, pause the writer.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A proxy reads from a fast backend and writes to slow clients. Its memory grows until it crashes. What is missing?',
+      options: ['A larger TCP initial window', 'Backpressure: stop reading from the backend while the client socket is full', 'Chunked transfer encoding', 'More worker threads'],
+      answer: 1,
+      why: 'The proxy keeps accepting data it can\'t pass on. Pausing the read side when the write side is full keeps memory bounded.',
+    },
+  ],
+  readMore: [
+    { title: 'RFC 9113: HTTP/2', url: 'https://www.rfc-editor.org/rfc/rfc9113' },
+  ],
+});
