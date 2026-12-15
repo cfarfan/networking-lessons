@@ -221,3 +221,121 @@ window.LESSONS.push({
     { title: 'RFC 1034: DNS concepts', url: 'https://www.rfc-editor.org/rfc/rfc1034' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'dns-spoofing',
+  step: 9,
+  title: 'DNS spoofing and DNSSEC',
+  summary: 'Mallory on café Wi-Fi forges a DNS answer for shop.example; DNSSEC lets a resolver reject forged records, and DNS over HTTPS protects the hop from Ana\'s laptop.',
+  nodes: [
+    { id: 'ana', label: 'Ana\'s laptop', sub: 'café Wi-Fi', kind: 'user', icon: 'laptop', x: 110, y: 260, w: 180 },
+    { id: 'wifi', label: 'Café Wi-Fi', sub: 'shared, open', kind: 'infra', tag: 'network', icon: 'network', x: 375, y: 260, w: 160 },
+    { id: 'res', label: 'Resolver', sub: '198.51.100.53', kind: 'service', tag: 'DNS', icon: 'search', x: 650, y: 260, w: 190 },
+    { id: 'auth', label: 'shop.example DNS', sub: 'real: 203.0.113.10', kind: 'external', tag: 'DNS', icon: 'book', x: 830, y: 90, w: 210 },
+    { id: 'mal', label: 'Mallory', sub: 'same café Wi-Fi', kind: 'user', tag: 'attacker', icon: 'mask', x: 375, y: 450, w: 180, appear: 1 },
+    { id: 'chain', label: 'DNSSEC chain', sub: 'root → .example → shop', kind: 'note', x: 820, y: 450, w: 220, appear: 3 },
+  ],
+  edges: [
+    { id: 'a-w', from: 'ana', to: 'wifi', label: 'query' },
+    { id: 'w-r', from: 'wifi', to: 'res', label: 'query' },
+    { id: 'r-auth', from: 'res', to: 'auth', label: 'query' },
+    { id: 'm-a', from: 'mal', to: 'ana', label: 'forged answer', appear: 1 },
+    { id: 'm-r', from: 'mal', to: 'res', label: 'forged answers', appear: 2 },
+    { id: 'c-r', from: 'chain', to: 'res', label: 'verify', dashed: true, appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'A plain DNS query, in the open',
+      text: [
+        'Ana is on café Wi-Fi and looks up shop.example. Classic DNS is one unencrypted UDP packet each way.',
+        'Her laptop picks a random 16-bit <b>transaction ID</b> and source port, and accepts the first reply that matches them.',
+      ],
+      focus: ['ana', 'wifi', 'res', 'auth', 'a-w', 'w-r', 'r-auth'],
+      flows: [
+        { edge: 'a-w', label: 'id 0x5c21' },
+        { edge: 'w-r', label: 'id 0x5c21', delay: 0.7 },
+        { edge: 'r-auth', label: 'A?', delay: 1.4 },
+      ],
+      metrics: [{ label: 'Encrypted', value: 'no', tone: 'warn' }, { label: 'Transaction ID', value: '16 bits', tone: 'info' }],
+    },
+    {
+      title: 'Mallory answers first',
+      text: [
+        'Mallory, on the same Wi-Fi, sees the query, ID included. She replies at once with shop.example = 192.0.2.66, her own server, and beats the real answer by tens of milliseconds.',
+        'Ana\'s laptop accepts it. That is <b>DNS spoofing</b>.',
+      ],
+      focus: ['mal', 'ana', 'm-a', 'a-w'],
+      flows: [
+        { edge: 'a-w', label: 'id 0x5c21' },
+        { edge: 'm-a', label: '192.0.2.66', tone: 'bad', delay: 0.6 },
+      ],
+      states: { ana: 'bad', mal: 'warn' },
+      subs: { ana: 'shop.example = 192.0.2.66 ✗' },
+      callout: { node: 'mal', text: 'id 0x5c21: shop.example A 192.0.2.66', below: true },
+    },
+    {
+      title: 'Poisoning a whole cache',
+      text: [
+        'Mallory can also aim at the resolver: send it a flood of forged answers, guessing ID and port, while it waits for the real one. One hit and the fake sits in its cache for the full TTL.',
+        'That <b>cache poisoning</b> misleads everyone who uses the resolver.',
+      ],
+      focus: ['mal', 'res', 'm-r', 'r-auth'],
+      flows: [{ edge: 'm-r', label: 'guess', tone: 'bad', count: 4 }],
+      states: { res: 'bad' },
+      subs: { res: 'cached: 192.0.2.66 ✗' },
+      metrics: [{ label: 'Guesses', value: 'thousands', tone: 'bad' }, { label: 'Victims', value: 'all users', tone: 'bad' }],
+    },
+    {
+      title: 'DNSSEC: signed records',
+      text: [
+        'With <b>DNSSEC</b> the shop signs its records. The .example zone vouches for the shop\'s key, and the root vouches for .example.',
+        'A validating resolver checks that chain up to the root key it trusts. Mallory\'s record has no valid signature, so it is thrown away.',
+      ],
+      focus: ['chain', 'res', 'auth', 'c-r', 'r-auth', 'm-r', 'mal'],
+      flows: [
+        { edge: 'm-r', label: 'forged', tone: 'bad' },
+        { edge: 'c-r', label: 'check sig', tone: 'good', delay: 0.6 },
+      ],
+      states: { res: 'good', chain: 'pulse' },
+      subs: { res: 'validates · 203.0.113.10 ✓' },
+      callout: { node: 'res', text: 'no valid signature → rejected', below: true },
+      takeaway: 'DNSSEC proves an answer is genuine. It does not hide it.',
+    },
+    {
+      title: 'The café hop: DNS over HTTPS',
+      text: [
+        'The resolver now validates, but the hop from Ana\'s laptop is still plain UDP. <b>DNS over HTTPS</b> puts her queries inside a TLS connection to the resolver.',
+        'Mallory can neither read nor forge them, and the café can\'t see which names Ana looks up.',
+      ],
+      focus: ['ana', 'wifi', 'res', 'mal', 'a-w', 'w-r', 'm-a'],
+      flows: [
+        { edge: 'a-w', label: 'encrypted', tone: 'good' },
+        { edge: 'w-r', label: 'encrypted', tone: 'good', delay: 0.7 },
+        { edge: 'm-a', label: 'forged ✗', tone: 'bad', delay: 0.3 },
+      ],
+      labels: { 'a-w': 'HTTPS :443', 'w-r': 'HTTPS :443' },
+      states: { ana: 'good', res: 'good', mal: 'warn' },
+      subs: { ana: 'shop.example = 203.0.113.10 ✓', wifi: 'sees only TLS' },
+      callout: { node: 'mal', text: 'can\'t read or forge TLS', below: true },
+      takeaway: 'DNSSEC: is the answer genuine? DoH: can the network see or change it? Different problems.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A company deploys DNSSEC on its zone. What does that stop?',
+      options: ['Café Wi-Fi from seeing which names employees look up', 'Validating resolvers from accepting forged records for that zone', 'All phishing sites', 'Slow DNS lookups'],
+      answer: 1,
+      why: 'DNSSEC adds signatures that validating resolvers check. It does not encrypt queries; that is what DoH or DoT are for.',
+    },
+    {
+      q: 'Why does random transaction ID + random source port make off-path cache poisoning harder?',
+      options: ['The attacker must guess both values to match the real query', 'It encrypts the answer', 'It shortens the TTL'],
+      answer: 0,
+      why: 'A forged reply only counts if it matches the query\'s ID and port. Randomizing both multiplies the guesses needed.',
+    },
+  ],
+  readMore: [
+    { title: 'RFC 4033: DNSSEC', url: 'https://www.rfc-editor.org/rfc/rfc4033' },
+    { title: 'Infrastructure applications (DNS)', url: 'https://book.systemsapproach.org/applications/infrastructure.html' },
+  ],
+});
