@@ -12,7 +12,7 @@ window.LESSONS.push({
     { id: 'nas', label: 'Home NAS', sub: 'SSH on port 22', kind: 'data', icon: 'database', x: 117, y: 445, w: 170, appear: 4 },
     { id: 'fw', label: 'Home router', sub: 'out: allow · in: deny', kind: 'infra', icon: 'shield', tag: 'firewall', x: 480, y: 250, w: 220 },
     { id: 'table', label: 'Connection table', sub: '(empty)', kind: 'data', icon: 'table', x: 480, y: 465, w: 260, appear: 1 },
-    { id: 'shop', label: 'shop.example', sub: '203.0.113.80:443', kind: 'external', icon: 'globe', x: 830, y: 100, w: 200 },
+    { id: 'shop', label: 'shop.example', sub: '203.0.113.10:443', kind: 'external', icon: 'globe', x: 830, y: 100, w: 200 },
     { id: 'office', label: 'Ana at work', sub: '192.0.2.10', kind: 'user', icon: 'building', x: 830, y: 280, w: 200, appear: 4 },
     { id: 'mallory', label: 'Mallory', sub: '198.51.100.66', kind: 'user', tag: 'attacker', icon: 'mask', x: 830, y: 460, w: 200, appear: 3 },
   ],
@@ -42,7 +42,7 @@ window.LESSONS.push({
       ],
       focus: ['laptop', 'fw', 'shop', 'table', 'l-f', 'f-s', 'f-t'],
       flows: [{ edge: 'l-f', label: 'SYN' }, { edge: 'f-s', label: 'SYN', delay: 0.6 }, { edge: 'f-t', label: 'new entry', tone: 'info', delay: 0.6 }],
-      subs: { table: '.20:51515 ↔ 203.0.113.80:443 TCP' },
+      subs: { table: '.20:51515 ↔ 203.0.113.10:443 TCP' },
     },
     {
       title: 'Replies match an entry, so they get in',
@@ -53,7 +53,7 @@ window.LESSONS.push({
       focus: ['laptop', 'fw', 'shop', 'table', 'l-f', 'f-s', 'f-t'],
       flows: [{ edge: 'f-s', label: 'SYN-ACK', tone: 'good', reverse: true }, { edge: 'f-t', label: 'match', tone: 'good', reverse: true, delay: 0.6 }, { edge: 'l-f', label: 'SYN-ACK', tone: 'good', reverse: true, delay: 1.1 }],
       states: { laptop: 'good', table: 'good' },
-      subs: { table: '.20:51515 ↔ 203.0.113.80:443 ESTABLISHED' },
+      subs: { table: '.20:51515 ↔ 203.0.113.10:443 ESTABLISHED' },
     },
     {
       title: 'A scan finds nothing',
