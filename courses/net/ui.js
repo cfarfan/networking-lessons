@@ -36,3 +36,15 @@ FR_I18N.courseUi["pt-BR"] = {   // Português (Brasil)
   "land.steps.lede": "Vá em ordem ou pule para a camada que você está depurando. Cada lição leva uns quatro minutos.",
   "land.credit": "A ordem dos tópicos e as listas de leitura seguem {roadmap}, de Larry Peterson e Bruce Davie (CC BY 4.0). As introduções dos passos, as lições e os diagramas são originais.",
 };
+
+FR_I18N.courseUi["de"] = {   // Deutsch
+  "site.title": "{site} · Netzwerke in animierten Lektionen",
+  "brand.sub": "Netzwerke, animiert",
+  "roadmap.name": "Computer Networks: A Systems Approach",
+  "land.kicker": "Netzwerke · {n} animierte Lektionen",
+  "land.title": "Folge dem Paket, Schicht für Schicht",
+  "land.lede": "Links, Switches, IP, Routing, NAT, TCP, Überlast, DNS, HTTP/1.1 bis HTTP/3, WebSockets, gRPC, VPNs, Proxies und Debugging: Sieh zu, wie jedes Paket wandert und wo es hängen bleibt. {steps} Schritte, {n} bewegte Diagramme und ein kurzer Check nach jeder Lektion.",
+  "land.steps.title": "{n} Schritte, vom Kabel bis zum Reverse Proxy",
+  "land.steps.lede": "Geh der Reihe nach vor oder spring zu der Schicht, die du gerade debuggst. Jede Lektion dauert etwa vier Minuten.",
+  "land.credit": "Reihenfolge der Themen und Leselisten folgen {roadmap} von Larry Peterson und Bruce Davie (CC BY 4.0). Einführungen, Lektionen und Diagramme sind eigene Inhalte.",
+};
