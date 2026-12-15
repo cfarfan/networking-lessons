@@ -121,3 +121,125 @@ window.LESSONS.push({
     { title: 'RFC 9110: HTTP semantics', url: 'https://www.rfc-editor.org/rfc/rfc9110' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'page-load-rtts',
+  step: 10,
+  title: 'Counting round trips in a page load',
+  summary: 'A cold load of shop.example at 100 ms RTT spends 400 ms on DNS, TCP, TLS and the HTML request before any content arrives; a nearby CDN edge cuts that to tens of milliseconds.',
+  nodes: [
+    { id: 'ana', label: 'Ana\'s browser', sub: 'cold: no cache', kind: 'user', icon: 'laptop', x: 130, y: 270, w: 190 },
+    { id: 'dns', label: 'DNS resolver', sub: 'shop.example?', kind: 'service', tag: 'DNS', icon: 'search', x: 480, y: 90, w: 190 },
+    { id: 'orig', label: 'Origin server', sub: 'RTT 100 ms', kind: 'external', tag: 'server', icon: 'server', x: 820, y: 270, w: 200 },
+    { id: 'cdn', label: 'CDN edge', sub: 'RTT 10 ms', kind: 'external', tag: 'CDN', icon: 'cloud', x: 480, y: 450, w: 200, appear: 5 },
+  ],
+  edges: [
+    { id: 'a-d', from: 'ana', to: 'dns', label: 'lookup', both: true },
+    { id: 'a-o', from: 'ana', to: 'orig', label: 'to origin', bend: -40 },
+    { id: 'o-a', from: 'orig', to: 'ana', label: 'back', bend: -40 },
+    { id: 'a-c', from: 'ana', to: 'cdn', label: 'all of it', both: true, appear: 5 },
+  ],
+  steps: [
+    {
+      title: 'A cold page load',
+      text: [
+        'Ana opens shop.example for the first time today. Nothing is cached: no address, no connection, no keys.',
+        'To keep the math visible, count every <b>round trip</b> as 100 ms (toy: the server is far away).',
+      ],
+      focus: ['ana', 'dns', 'orig'],
+      states: { ana: 'pulse' },
+      metrics: [{ label: 'RTT', value: '100 ms', tone: 'info' }, { label: 'Elapsed', value: '0 ms', tone: 'info' }],
+    },
+    {
+      title: 'Round trip 1: DNS',
+      text: [
+        'First the name: one <b>DNS lookup</b> to learn shop.example is at 203.0.113.10.',
+        'Not a single byte of the page has moved yet.',
+      ],
+      focus: ['ana', 'dns', 'a-d'],
+      flows: [
+        { edge: 'a-d', label: 'A?' },
+        { edge: 'a-d', label: '203.0.113.10', tone: 'good', reverse: true, delay: 1.0 },
+      ],
+      subs: { dns: '→ 203.0.113.10' },
+      metrics: [{ label: 'Round trips', value: '1', tone: 'info' }, { label: 'Elapsed', value: '100 ms', tone: 'warn' }],
+    },
+    {
+      title: 'Round trip 2: TCP handshake',
+      text: [
+        'Next, a <b>TCP handshake</b>: SYN out, SYN-ACK back. Ana\'s ACK can travel with the next message, so it costs one round trip.',
+      ],
+      focus: ['ana', 'orig', 'a-o', 'o-a'],
+      flows: [
+        { edge: 'a-o', label: 'SYN' },
+        { edge: 'o-a', label: 'SYN-ACK', tone: 'info', delay: 1.6 },
+      ],
+      labels: { 'a-o': 'SYN', 'o-a': 'SYN-ACK' },
+      metrics: [{ label: 'Round trips', value: '2', tone: 'info' }, { label: 'Elapsed', value: '200 ms', tone: 'warn' }],
+    },
+    {
+      title: 'Round trip 3: TLS 1.3',
+      text: [
+        'HTTPS needs keys. A <b>TLS 1.3</b> handshake takes one round trip: ClientHello out, ServerHello and certificate back. (TLS 1.2 needed two.)',
+      ],
+      focus: ['ana', 'orig', 'a-o', 'o-a'],
+      flows: [
+        { edge: 'a-o', label: 'ClientHello' },
+        { edge: 'o-a', label: 'ServerHello + cert', tone: 'info', delay: 1.6 },
+      ],
+      labels: { 'a-o': 'ClientHello', 'o-a': 'ServerHello' },
+      states: { ana: 'good' },
+      subs: { ana: 'TLS ready' },
+      metrics: [{ label: 'Round trips', value: '3', tone: 'info' }, { label: 'Elapsed', value: '300 ms', tone: 'warn' }],
+    },
+    {
+      title: 'Round trip 4: the HTML, and more to come',
+      text: [
+        'Only now does GET / go out. The first byte of HTML arrives at 400 ms: the <b>time to first byte</b>.',
+        'The HTML then names CSS, scripts and images, which cost at least one more round trip, so content appears after 500 ms or more.',
+      ],
+      focus: ['ana', 'orig', 'a-o', 'o-a'],
+      flows: [
+        { edge: 'a-o', label: 'GET /' },
+        { edge: 'o-a', label: 'HTML', tone: 'good', delay: 1.6 },
+        { edge: 'a-o', label: 'CSS, JS…', tone: 'warn', delay: 3.2 },
+      ],
+      labels: { 'a-o': 'GET', 'o-a': 'HTML' },
+      states: { orig: 'warn' },
+      metrics: [{ label: 'First HTML byte', value: '400 ms', tone: 'bad' }, { label: 'Styled page', value: '500+ ms', tone: 'bad' }],
+    },
+    {
+      title: 'Shorter trips: a CDN edge',
+      text: [
+        'A <b>CDN</b> runs servers close to users. Ana\'s TCP, TLS and HTML trips now go to an edge 10 ms away: 30 ms instead of 300, and cached CSS and images come from the same place.',
+        'Fewer, shorter round trips beat a fatter pipe.',
+      ],
+      focus: ['ana', 'cdn', 'dns', 'a-c', 'a-d'],
+      flows: [
+        { edge: 'a-c', label: 'TCP' },
+        { edge: 'a-c', label: 'TLS', delay: 0.4 },
+        { edge: 'a-c', label: 'HTML', tone: 'good', delay: 0.8 },
+      ],
+      states: { ana: 'good', cdn: 'good' },
+      metrics: [{ label: 'Origin', value: '400 ms', tone: 'bad' }, { label: 'CDN edge', value: '~130 ms', tone: 'good' }],
+      takeaway: 'Count the round trips first: DNS, TCP, TLS, HTML. Each costs a full RTT.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A cold HTTPS load (TLS 1.3) over a 60 ms RTT path, with DNS also taking 60 ms. When does the first HTML byte arrive, ignoring server time?',
+      options: ['60 ms', '180 ms', '240 ms', '360 ms'],
+      answer: 2,
+      why: 'Four round trips: DNS, TCP, TLS 1.3 and the HTML request. 4 × 60 ms = 240 ms.',
+    },
+    {
+      q: 'Which change cuts a cold load the most for users far from the origin?',
+      options: ['Doubling the server\'s bandwidth', 'Serving from a CDN edge near the users', 'Compressing the HTML by 10%'],
+      answer: 1,
+      why: 'The handshakes and requests cost round trips. A nearby edge makes each one short; bandwidth barely matters for a small page.',
+    },
+  ],
+  readMore: [
+    { title: 'Traditional applications (HTTP)', url: 'https://book.systemsapproach.org/applications/traditional.html' },
+  ],
+});
