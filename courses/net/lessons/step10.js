@@ -358,3 +358,118 @@ window.LESSONS.push({
     { title: 'Traditional applications (HTTP)', url: 'https://book.systemsapproach.org/applications/traditional.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'http3-quic',
+  step: 10,
+  title: 'HTTP/3 and QUIC',
+  summary: 'Ana\'s phone loads shop.example over QUIC: one round trip to connect (zero on resume), a lost packet only delays its own stream, and the connection survives the switch from café Wi-Fi to 4G.',
+  nodes: [
+    { id: 'ph', label: 'Ana\'s phone', sub: 'HTTP/3', kind: 'user', icon: 'mobile', x: 120, y: 270, w: 180 },
+    { id: 'wifi', label: 'Café Wi-Fi', sub: 'phone is 192.0.2.44', kind: 'infra', tag: 'network', icon: 'network', x: 450, y: 110, w: 240 },
+    { id: 'lte', label: '4G network', sub: 'phone is 198.51.100.77', kind: 'infra', tag: 'network', icon: 'wave', x: 450, y: 440, w: 240, appear: 4 },
+    { id: 'srv', label: 'shop.example', sub: 'QUIC · UDP 443', kind: 'external', tag: 'server', icon: 'server', x: 820, y: 270, w: 190 },
+  ],
+  edges: [
+    { id: 'p-w', from: 'ph', to: 'wifi', label: 'UDP' },
+    { id: 'w-s', from: 'wifi', to: 'srv', label: 'UDP' },
+    { id: 'p-l', from: 'ph', to: 'lte', label: 'UDP', appear: 4 },
+    { id: 'l-s', from: 'lte', to: 'srv', label: 'UDP', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'QUIC: transport rebuilt on UDP',
+      text: [
+        '<b>QUIC</b> runs over UDP port 443 and does the transport work itself: reliable delivery, streams and congestion control, all encrypted. HTTP/3 is HTTP on top of it.',
+        'Building it on UDP let it ship in apps and browsers without changing every router and kernel.',
+      ],
+      focus: ['ph', 'wifi', 'srv', 'p-w', 'w-s'],
+      flows: [
+        { edge: 'p-w', label: 'QUIC' },
+        { edge: 'w-s', label: 'QUIC', delay: 0.8 },
+      ],
+      metrics: [{ label: 'Runs on', value: 'UDP 443', tone: 'info' }, { label: 'Encrypted', value: 'always', tone: 'good' }],
+    },
+    {
+      title: 'One handshake instead of two',
+      text: [
+        'TCP + TLS 1.3 needs two round trips before a request: one for TCP, one for TLS. QUIC carries the TLS 1.3 messages inside its own handshake, so connection and keys take <b>one round trip</b>.',
+      ],
+      focus: ['ph', 'wifi', 'srv', 'p-w', 'w-s'],
+      flows: [
+        { edge: 'p-w', label: 'Initial + ClientHello' },
+        { edge: 'w-s', label: 'Initial + ClientHello', delay: 0.8 },
+        { edge: 'w-s', label: 'ServerHello', tone: 'good', reverse: true, delay: 1.8 },
+      ],
+      states: { srv: 'good' },
+      metrics: [{ label: 'TCP + TLS 1.3', value: '2 RTT', tone: 'warn' }, { label: 'QUIC', value: '1 RTT', tone: 'good' }],
+    },
+    {
+      title: '0-RTT on a return visit',
+      text: [
+        'Ana visited yesterday, so her phone kept a resumption ticket. It sends the GET in its very first packet: <b>0-RTT</b>.',
+        'The catch: an attacker could replay that early data, so servers only accept it for safe requests like GET.',
+      ],
+      focus: ['ph', 'wifi', 'srv', 'p-w', 'w-s'],
+      flows: [
+        { edge: 'p-w', label: 'hello + GET' },
+        { edge: 'w-s', label: 'hello + GET', delay: 0.8 },
+        { edge: 'w-s', label: 'page', tone: 'good', reverse: true, delay: 1.8 },
+      ],
+      states: { ph: 'good' },
+      subs: { ph: 'resumed · 0-RTT' },
+      metrics: [{ label: 'Wait before request', value: '0 RTT', tone: 'good' }],
+    },
+    {
+      title: 'A loss only stalls its own stream',
+      text: [
+        'The page fetches CSS on stream 0, a script on stream 4 and an image on stream 8. One packet of the image is lost.',
+        'QUIC numbers and resends per stream, so streams 0 and 4 are delivered at once: each stream is <b>independent</b>. Only the image waits.',
+      ],
+      focus: ['ph', 'wifi', 'srv', 'p-w', 'w-s'],
+      flows: [
+        { edge: 'w-s', label: 'stream 0', tone: 'good', reverse: true },
+        { edge: 'w-s', label: 'stream 4', tone: 'good', reverse: true, delay: 0.4 },
+        { edge: 'w-s', label: 'stream 8 lost', tone: 'bad', reverse: true, delay: 0.8 },
+        { edge: 'p-w', label: 'CSS, JS ✓', tone: 'good', reverse: true, delay: 1.4 },
+      ],
+      states: { ph: 'good' },
+      subs: { ph: 'CSS ✓ JS ✓ image…' },
+      metrics: [{ label: 'Streams blocked', value: '1 of 3', tone: 'good' }],
+    },
+    {
+      title: 'Leaving the café: the connection survives',
+      text: [
+        'Ana walks out; her phone switches to 4G and gets a new IP address. A TCP connection, tied to the old address and port, would break.',
+        'QUIC packets carry a <b>connection ID</b>, so after a quick check of the new path the server keeps going on the same connection.',
+      ],
+      focus: ['ph', 'lte', 'srv', 'p-l', 'l-s', 'wifi'],
+      flows: [
+        { edge: 'p-l', label: 'conn ID 7f3a', tone: 'good' },
+        { edge: 'l-s', label: 'conn ID 7f3a', tone: 'good', delay: 0.8 },
+      ],
+      states: { wifi: 'bad', ph: 'good', srv: 'good' },
+      subs: { wifi: 'out of range', ph: 'same connection' },
+      metrics: [{ label: 'New IP', value: '198.51.100.77', tone: 'info' }, { label: 'Reconnect', value: 'none', tone: 'good' }],
+      takeaway: 'QUIC: 1-RTT setup, per-stream loss recovery, connections that survive a network switch.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Over a 100 ms RTT path, how long before the first HTTP request can be sent on a brand-new connection?',
+      options: ['TCP + TLS 1.3: 100 ms; QUIC: 0 ms', 'TCP + TLS 1.3: 200 ms; QUIC: 100 ms', 'Both: 200 ms', 'TCP + TLS 1.3: 300 ms; QUIC: 200 ms'],
+      answer: 1,
+      why: 'TCP needs one round trip and TLS 1.3 another. QUIC combines them into one. 0-RTT only applies when resuming an earlier session.',
+    },
+    {
+      q: 'Why does a QUIC connection survive a switch from Wi-Fi to 4G while a TCP connection does not?',
+      options: ['QUIC packets carry a connection ID instead of relying on the IP/port tuple', 'The 4G network forwards the old IP', 'QUIC reconnects so fast nobody notices'],
+      answer: 0,
+      why: 'TCP identifies a connection by addresses and ports, which change. QUIC finds the connection by its ID and validates the new path.',
+    },
+  ],
+  readMore: [
+    { title: 'RFC 9000: QUIC', url: 'https://www.rfc-editor.org/rfc/rfc9000' },
+    { title: 'RFC 9114: HTTP/3', url: 'https://www.rfc-editor.org/rfc/rfc9114' },
+  ],
+});
