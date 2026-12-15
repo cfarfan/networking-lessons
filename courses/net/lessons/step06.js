@@ -119,3 +119,121 @@ window.LESSONS.push({
     { title: 'TCP', url: 'https://book.systemsapproach.org/e2e/tcp.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'udp',
+  step: 6,
+  title: 'UDP: send and hope',
+  summary: 'Ana\'s voice call and her game send over UDP: no handshake, no resend, no ordering, and a lost packet is simply skipped because a late one would be useless anyway.',
+  nodes: [
+    { id: 'ana', label: 'Ana\'s phone', sub: 'voice call', kind: 'user', icon: 'mobile', x: 120, y: 270, w: 170 },
+    { id: 'net', label: 'Internet', sub: 'best effort', kind: 'infra', icon: 'network', x: 450, y: 270, w: 170 },
+    { id: 'ben', label: 'Ben\'s phone', sub: 'plays the audio', kind: 'user', icon: 'phone', x: 820, y: 270, w: 180 },
+    { id: 'hdr', label: 'UDP header · 8 bytes', sub: 'src port · dst port · length · checksum', kind: 'note', x: 450, y: 450, w: 280, appear: 1 },
+    { id: 'game', label: 'Game server', sub: '30 updates / s', kind: 'external', tag: 'server', icon: 'dice', x: 450, y: 90, w: 180, appear: 4 },
+  ],
+  edges: [
+    { id: 'a-n', from: 'ana', to: 'net', label: 'UDP' },
+    { id: 'n-b', from: 'net', to: 'ben', label: 'UDP' },
+    { id: 'g-a', from: 'game', to: 'ana', label: 'positions', bend: 30, appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'No handshake: just send',
+      text: [
+        'Ana calls Ben. Her phone turns every 20 ms of sound into one <b>datagram</b> and sends it over UDP right away.',
+        'There is no setup and no connection: the first packet already carries voice.',
+      ],
+      focus: ['ana', 'net', 'ben', 'a-n', 'n-b'],
+      flows: [
+        { edge: 'a-n', label: '#1', count: 3 },
+        { edge: 'n-b', label: '#1', count: 3, delay: 0.8 },
+      ],
+      metrics: [{ label: 'Packets', value: '50 / s', tone: 'info' }, { label: 'Setup time', value: '0 ms', tone: 'good' }],
+    },
+    {
+      title: 'A tiny header',
+      text: [
+        'The <b>UDP header</b> is only 8 bytes: source port, destination port, length and checksum, 2 bytes each.',
+        'TCP\'s header is at least 20 bytes. UDP adds ports and a checksum to IP, and nothing else.',
+      ],
+      focus: ['hdr', 'a-n'],
+      flows: [{ edge: 'a-n', label: '8 B + voice' }],
+      metrics: [{ label: 'UDP header', value: '8 bytes', tone: 'good' }, { label: 'TCP header', value: '≥ 20 bytes', tone: 'info' }],
+    },
+    {
+      title: '2% of packets never arrive',
+      text: [
+        'The network is <b>best effort</b>: it may drop packets. On this call 2% go missing, one packet in fifty.',
+        'UDP does not notice and does not resend. Ben\'s app hides each 20 ms gap by smoothing over it.',
+      ],
+      focus: ['ana', 'net', 'ben', 'a-n', 'n-b'],
+      flows: [
+        { edge: 'a-n', label: '#7', count: 2 },
+        { edge: 'a-n', label: '#8 lost', tone: 'bad', delay: 0.7 },
+        { edge: 'n-b', label: '#7', count: 2, delay: 0.8 },
+      ],
+      states: { net: 'warn' },
+      subs: { ben: 'gap: 20 ms skipped' },
+      metrics: [{ label: 'Loss', value: '2%', tone: 'warn' }, { label: 'Resends', value: '0', tone: 'info' }],
+    },
+    {
+      title: 'Late is useless',
+      text: [
+        'Why not resend? Ben\'s phone plays sound with only about 60 ms of buffer. A resend would need a round trip plus a timeout, so it would land after its moment had played.',
+        'For live audio, a packet that arrives <b>too late</b> is as bad as a lost one.',
+      ],
+      focus: ['ben', 'n-b'],
+      flows: [{ edge: 'n-b', label: '#8 again?', tone: 'bad' }],
+      states: { ben: 'warn' },
+      callout: { node: 'ben', text: '#8 was due 100 ms ago: drop it', below: true },
+      takeaway: 'When old data has no value, resending only adds delay.',
+    },
+    {
+      title: 'No order either: the app decides',
+      text: [
+        'UDP hands datagrams to the app in whatever order they arrive. A game server sends 30 position updates a second; if update 41 is lost, update 42 replaces it 33 ms later.',
+        'Apps that care add their own <b>sequence numbers</b> and just ignore anything older than what they have.',
+      ],
+      focus: ['game', 'ana', 'g-a'],
+      flows: [
+        { edge: 'g-a', label: 'pos 41', tone: 'bad' },
+        { edge: 'g-a', label: 'pos 42', tone: 'good', delay: 0.6 },
+      ],
+      subs: { ana: 'voice call + game' },
+      states: { ana: 'good' },
+      metrics: [{ label: 'Update every', value: '33 ms', tone: 'info' }],
+    },
+    {
+      title: 'Where UDP wins',
+      text: [
+        'UDP fits short questions and live data: a <b>DNS</b> query is one datagram out and one back, and the app just asks again if it times out. Voice, video calls and games use it because fresh beats complete.',
+      ],
+      focus: ['ana', 'net', 'ben', 'game', 'a-n', 'n-b', 'g-a'],
+      flows: [
+        { edge: 'a-n', label: 'voice' },
+        { edge: 'n-b', label: 'voice', delay: 0.8 },
+        { edge: 'g-a', label: 'pos 43', tone: 'good', delay: 0.4 },
+      ],
+      states: { ana: 'good', ben: 'good', game: 'good' },
+      takeaway: 'UDP: ports and a checksum. Order, resends and pacing are up to the app.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A live sports stream over UDP loses frame 900. The viewer is now watching frame 960. What should the player do?',
+      options: ['Ask the server to resend frame 900', 'Pause until frame 900 arrives', 'Skip it and keep playing the newest frames', 'Switch to a bigger UDP header'],
+      answer: 2,
+      why: 'Frame 900 is already in the past. For live data, skipping a gap costs less than waiting for a resend.',
+    },
+    {
+      q: 'How big is a UDP header?',
+      options: ['8 bytes', '20 bytes', '40 bytes'],
+      answer: 0,
+      why: 'Four 2-byte fields: source port, destination port, length, checksum. TCP needs at least 20 bytes.',
+    },
+  ],
+  readMore: [
+    { title: 'UDP', url: 'https://book.systemsapproach.org/e2e/udp.html' },
+  ],
+});
