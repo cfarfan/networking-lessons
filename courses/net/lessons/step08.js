@@ -240,3 +240,114 @@ window.LESSONS.push({
     { title: 'Congestion avoidance', url: 'https://book.systemsapproach.org/congestion/avoidance.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'bandwidth-delay',
+  step: 8,
+  title: 'Bandwidth × delay: why a fast link can feel slow',
+  summary: 'A 1 Gbit/s link with a 150 ms round trip needs 18.75 MB in flight to stay busy; a 64 KB window uses 0.35% of it, and small transfers are ruled by round trips, not bandwidth.',
+  nodes: [
+    { id: 'a', label: 'Data center A', sub: '198.51.100.0/24', kind: 'external', tag: 'server', icon: 'server', x: 140, y: 140, w: 200 },
+    { id: 'b', label: 'Data center B', sub: '203.0.113.0/24', kind: 'external', tag: 'server', icon: 'server', x: 820, y: 140, w: 200 },
+    { id: 'fl', label: 'Data in flight', sub: 'needed: ?', kind: 'metric', icon: 'gauge', x: 150, y: 330, w: 230 },
+    { id: 'ana', label: 'Ana', sub: 'loads a 50 KB page', kind: 'user', icon: 'laptop', x: 430, y: 460, w: 200, appear: 3 },
+    { id: 'near', label: 'Nearby server', sub: 'same page · 15 ms RTT', kind: 'external', tag: 'server', icon: 'server', x: 820, y: 460, w: 200, appear: 4 },
+  ],
+  edges: [
+    { id: 'a-b', from: 'a', to: 'b', label: '1 Gbit/s', bend: -50 },
+    { id: 'b-a', from: 'b', to: 'a', label: 'ACKs', bend: -50 },
+    { id: 'ana-b', from: 'ana', to: 'b', label: 'page', both: true, appear: 3, hide: 4 },
+    { id: 'ana-n', from: 'ana', to: 'near', label: 'page', both: true, appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'A fast, long pipe',
+      text: [
+        'Two data centers an ocean apart: 1 Gbit/s between them and a 150 ms round trip. Picture the link as a pipe: bandwidth is its width, delay its length.',
+        'The data that fits inside is the <b>bandwidth-delay product</b> (BDP).',
+      ],
+      focus: ['a', 'b', 'a-b', 'b-a'],
+      flows: [
+        { edge: 'a-b', label: 'data', count: 4 },
+        { edge: 'b-a', label: 'ACK', tone: 'good', delay: 1.6, count: 2 },
+      ],
+      metrics: [{ label: 'Bandwidth', value: '1 Gbit/s', tone: 'info' }, { label: 'RTT', value: '150 ms', tone: 'info' }],
+    },
+    {
+      title: '18.75 MB must be in flight',
+      text: [
+        'To keep the pipe full, the sender needs a whole round trip of data out before the first ACK returns: 1 Gbit/s × 0.15 s = 150 Mbit = <b>18.75 MB</b>.',
+        'Any smaller window leaves the pipe partly empty.',
+      ],
+      focus: ['a', 'b', 'fl', 'a-b'],
+      flows: [{ edge: 'a-b', label: '18.75 MB', tone: 'good', count: 6 }],
+      subs: { fl: 'needed: 18.75 MB' },
+      states: { fl: 'pulse' },
+      metrics: [{ label: 'BDP', value: '18.75 MB', tone: 'info' }],
+      takeaway: 'BDP = bandwidth × RTT: the bytes that must be unacknowledged at once.',
+    },
+    {
+      title: 'A 64 KB window: 0.35% of the link',
+      text: [
+        'With an old-style 64 KB window the sender stalls after 64 KB and waits 150 ms for ACKs. 64 KB ÷ 0.15 s ≈ 3.5 Mbit/s.',
+        'This is a <b>long fat network</b>: it needs window scaling and big socket buffers, or the gigabit sits idle.',
+      ],
+      focus: ['a', 'b', 'fl', 'a-b', 'b-a'],
+      flows: [
+        { edge: 'a-b', label: '64 KB', tone: 'warn' },
+        { edge: 'b-a', label: 'ACK', tone: 'good', delay: 1.6 },
+      ],
+      subs: { fl: '64 KB of 18.75 MB' },
+      states: { fl: 'bad', a: 'warn' },
+      metrics: [{ label: 'Throughput', value: '3.5 Mbit/s', tone: 'bad' }, { label: 'Link used', value: '0.35%', tone: 'bad' }],
+    },
+    {
+      title: 'Small transfers: latency wins',
+      text: [
+        'Ana loads a 50 KB page from data center B, also 150 ms away. Sending 50 KB at 1 Gbit/s takes 0.4 ms, but the TCP handshake and the request cost two round trips: 300 ms.',
+        'Small transfers are <b>latency-bound</b>.',
+      ],
+      focus: ['ana', 'b', 'ana-b'],
+      flows: [
+        { edge: 'ana-b', label: 'SYN…', tone: 'warn' },
+        { edge: 'ana-b', label: 'GET', tone: 'warn', delay: 1.0 },
+      ],
+      subs: { ana: '50 KB · 300 ms' },
+      states: { ana: 'warn' },
+      metrics: [{ label: 'Transmit 50 KB', value: '0.4 ms', tone: 'good' }, { label: 'Round trips', value: '300 ms', tone: 'bad' }],
+    },
+    {
+      title: 'Faster link or shorter trip?',
+      text: [
+        'Upgrade to 10 Gbit/s and Ana saves about 0.36 ms. Serve the page from 15 ms away instead and she saves about 270 ms.',
+        'Big transfers need a window at least as big as the BDP; small ones need <b>fewer, shorter</b> round trips.',
+      ],
+      focus: ['ana', 'near', 'b', 'a', 'fl', 'ana-n', 'a-b'],
+      flows: [
+        { edge: 'ana-n', label: '30 ms', tone: 'good' },
+        { edge: 'a-b', label: '18.75 MB', tone: 'good', count: 6 },
+      ],
+      subs: { fl: 'window ≥ 18.75 MB', ana: '50 KB · 30 ms' },
+      states: { ana: 'good', near: 'good', fl: 'good', a: 'good' },
+      metrics: [{ label: '10× bandwidth', value: '−0.36 ms', tone: 'warn' }, { label: '10× closer', value: '−270 ms', tone: 'good' }],
+      takeaway: 'Bulk data is limited by window ÷ RTT; small requests by the number of round trips.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A 100 Mbit/s path has an 80 ms RTT. What is its bandwidth-delay product?',
+      options: ['1 MB', '8 MB', '100 KB', '12.5 MB'],
+      answer: 0,
+      why: '100 Mbit/s × 0.08 s = 8 Mbit = 1 MB. That much must be in flight to keep the path busy.',
+    },
+    {
+      q: 'A 20 KB API response takes 400 ms to arrive over a 1 Gbit/s link with 200 ms RTT. What would help most?',
+      options: ['A 10 Gbit/s link', 'A bigger TCP window', 'Reusing an open connection or a server closer to the client'],
+      answer: 2,
+      why: 'The 20 KB itself takes microseconds to send. The time is two round trips; removing one or shortening it is the only big win.',
+    },
+  ],
+  readMore: [
+    { title: 'TCP congestion control', url: 'https://book.systemsapproach.org/congestion/tcpcc.html' },
+  ],
+});
