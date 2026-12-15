@@ -1,1 +1,123 @@
 // Step 2: Switches
+window.LESSONS.push({
+  id: 'learning-switch',
+  step: 2,
+  title: 'A switch learns where devices are',
+  summary: 'A 4-port switch starts with an empty table, learns each sender\'s MAC address and port, floods only when it does not know, and soon sends each frame to one port.',
+  nodes: [
+    { id: 'sw', label: 'Switch', sub: '4 ports', kind: 'infra', icon: 'network', x: 480, y: 290, w: 170 },
+    { id: 'tbl', label: 'MAC table', sub: '(empty)', kind: 'data', icon: 'table', x: 480, y: 90, w: 300 },
+    { id: 'ana', label: 'Ana', sub: 'a4:5e… · port 1', kind: 'user', icon: 'laptop', x: 130, y: 200, w: 170 },
+    { id: 'ben', label: 'Ben', sub: 'f0:18… · port 2', kind: 'user', icon: 'laptop', x: 830, y: 200, w: 170 },
+    { id: 'prn', label: 'Printer', sub: '00:1b… · port 3', kind: 'infra', icon: 'file', x: 130, y: 440, w: 170 },
+    { id: 'nas', label: 'File server', sub: '3c:7d… · port 4', kind: 'data', icon: 'database', x: 830, y: 440, w: 170 },
+  ],
+  edges: [
+    { id: 'a-s', from: 'ana', to: 'sw', label: 'port 1', both: true },
+    { id: 's-b', from: 'sw', to: 'ben', label: 'port 2', both: true },
+    { id: 's-p', from: 'sw', to: 'prn', label: 'port 3', both: true },
+    { id: 's-n', from: 'sw', to: 'nas', label: 'port 4', both: true },
+    { id: 's-t', from: 'sw', to: 'tbl', dashed: true, oneway: false },
+  ],
+  steps: [
+    {
+      title: 'A new switch knows nothing',
+      text: [
+        'An office plugs four devices into a 4-port <b>switch</b>. Unlike a shared link, the switch can send a frame out of just one port.',
+        'To do that it needs to know which MAC address sits behind which port. Its table starts empty.',
+      ],
+      focus: ['sw', 'tbl', 's-t'],
+      states: { tbl: 'pulse' },
+      metrics: [{ label: 'Table entries', value: '0', tone: 'warn' }],
+    },
+    {
+      title: 'Learn from the sender',
+      text: [
+        'Ana sends a frame to Ben. It enters on port 1, from MAC <code>a4:5e…</code>.',
+        'The switch writes that down: <b>source MAC → port</b>. Now it knows where Ana is, just by watching her send.',
+      ],
+      focus: ['ana', 'sw', 'tbl', 'a-s', 's-t'],
+      flows: [{ edge: 'a-s', label: 'to f0:18…' }, { edge: 's-t', label: 'learn', tone: 'good', delay: 1.0 }],
+      states: { tbl: 'good' },
+      subs: { tbl: 'a4:5e… → port 1' },
+      metrics: [{ label: 'Table entries', value: '1', tone: 'info' }],
+    },
+    {
+      title: 'Unknown destination: flood',
+      text: [
+        'Where is Ben\'s <code>f0:18…</code>? Not in the table yet. So the switch <b>floods</b>: it copies the frame out of every port except the one it came in on.',
+        'Ben keeps it; the printer and the file server drop it.',
+      ],
+      focus: ['sw', 'ben', 'prn', 'nas', 's-b', 's-p', 's-n'],
+      flows: [
+        { edge: 's-b', label: 'copy', tone: 'good' },
+        { edge: 's-p', label: 'copy', tone: 'warn' },
+        { edge: 's-n', label: 'copy', tone: 'warn' },
+      ],
+      states: { ben: 'good', prn: 'bad', nas: 'bad' },
+      metrics: [{ label: 'Copies sent', value: '3', tone: 'warn' }],
+    },
+    {
+      title: 'The reply teaches it the other side',
+      text: [
+        'Ben answers. His frame enters on port 2, so the switch learns <code>f0:18…</code> → port 2.',
+        'The destination, Ana, is already in the table, so this frame goes out of port 1 only: <b>forwarding</b>.',
+      ],
+      focus: ['ana', 'ben', 'sw', 'tbl', 'a-s', 's-b', 's-t'],
+      flows: [
+        { edge: 's-b', label: 'to a4:5e…', reverse: true },
+        { edge: 's-t', label: 'learn', tone: 'good', delay: 0.9 },
+        { edge: 'a-s', label: 'port 1 only', tone: 'good', reverse: true, delay: 1.4 },
+      ],
+      states: { tbl: 'good', ana: 'good' },
+      subs: { tbl: 'a4:5e… → port 1 · f0:18… → port 2' },
+      metrics: [{ label: 'Table entries', value: '2', tone: 'info' }, { label: 'Copies sent', value: '1', tone: 'good' }],
+    },
+    {
+      title: 'Now frames go to one port',
+      text: [
+        'From here on, Ana → Ben goes in port 1 and out port 2, nowhere else. The printer and file server don\'t even see it.',
+        'Each port gets only its own traffic, so two pairs can talk at full speed at the same time.',
+      ],
+      focus: ['ana', 'ben', 'sw', 'a-s', 's-b'],
+      flows: [
+        { edge: 'a-s', label: 'to Ben' },
+        { edge: 's-b', label: 'port 2 only', tone: 'good', delay: 1.0 },
+      ],
+      states: { ben: 'good' },
+      metrics: [{ label: 'Copies sent', value: '1 (was 3)', tone: 'good' }],
+      takeaway: 'Learn the source, look up the destination, forward to one port; flood only when you don\'t know.',
+    },
+    {
+      title: 'Entries expire',
+      text: [
+        'Devices move and unplug, so each entry has a timer, typically 300 seconds. A MAC that stays silent that long is <b>aged out</b>.',
+        'After that, the next frame for it is flooded again and the switch relearns, a few frames later.',
+      ],
+      focus: ['sw', 'tbl', 'prn', 'nas', 's-t'],
+      flows: [{ edge: 's-t', label: 'age out', tone: 'warn' }],
+      states: { tbl: 'warn' },
+      subs: { tbl: 'each entry: 300 s idle timer' },
+      metrics: [{ label: 'Aging time', value: '300 s', tone: 'info' }],
+      takeaway: 'A switch\'s table is a cache it fills by listening.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A switch has never seen MAC 3c:7d… send anything. A frame for 3c:7d… arrives on port 1. What does the switch do?',
+      options: ['Drops it', 'Sends it out every port except port 1', 'Sends it back out of port 1', 'Asks the router where 3c:7d… is'],
+      answer: 1,
+      why: 'An unknown destination is flooded out of all other ports. The switch will learn 3c:7d…\'s port the first time that device sends.',
+    },
+    {
+      q: 'How does a switch learn which port Ana is on?',
+      options: ['From the destination MAC of frames sent to Ana', 'From the source MAC of frames Ana sends', 'From Ana\'s IP address', 'An admin types it in'],
+      answer: 1,
+      why: 'Every frame carries its sender\'s MAC, and the switch knows which port it came in on: that pair goes into the table.',
+    },
+  ],
+  readMore: [
+    { title: 'Switching basics', url: 'https://book.systemsapproach.org/internetworking/switching.html' },
+    { title: 'Switched Ethernet', url: 'https://book.systemsapproach.org/internetworking/ethernet.html' },
+  ],
+});
