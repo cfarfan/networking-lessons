@@ -101,3 +101,104 @@ window.LESSONS.push({
     { title: 'WireGuard', url: 'https://www.wireguard.com/' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'tailnet',
+  step: 13,
+  title: 'Tailnets: mesh VPNs',
+  summary: 'Ana\'s laptop, her home NAS behind carrier-grade NAT and her phone on 4G join one private network: a coordination server hands out keys, and devices connect directly, or through a relay when they must.',
+  nodes: [
+    { id: 'coord', label: 'Coordination server', sub: 'keys and addresses', kind: 'infra', icon: 'cloud', x: 480, y: 90, w: 240 },
+    { id: 'laptop', label: 'Ana\'s laptop', sub: '100.64.0.1 · café', kind: 'user', icon: 'laptop', x: 125, y: 290, w: 210 },
+    { id: 'nas', label: 'Home NAS', sub: '100.64.0.2 · CGNAT', kind: 'data', icon: 'database', x: 835, y: 290, w: 210 },
+    { id: 'phone', label: 'Ana\'s phone', sub: '100.64.0.3 · on 4G', kind: 'user', icon: 'mobile', x: 125, y: 465, w: 210 },
+    { id: 'relay', label: 'Relay', sub: 'can\'t read packets', kind: 'infra', icon: 'route', x: 480, y: 465, w: 210, appear: 4 },
+  ],
+  edges: [
+    { id: 'c-l', from: 'coord', to: 'laptop', label: 'keys', dashed: true },
+    { id: 'c-n', from: 'coord', to: 'nas', label: 'keys', dashed: true },
+    { id: 'c-p', from: 'coord', to: 'phone', dashed: true },
+    { id: 'l-n', from: 'laptop', to: 'nas', label: 'direct UDP', both: true, appear: 2 },
+    { id: 'p-r', from: 'phone', to: 'relay', label: 'encrypted', appear: 4 },
+    { id: 'r-n', from: 'relay', to: 'nas', label: 'encrypted', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'One server hands out keys, not traffic',
+      text: [
+        'Ana installs the same client on three devices. Each logs in to a <b>coordination server</b>, which gives it a private address like 100.64.0.2 and the public keys of the others.',
+        'That is all it does. It never carries the data itself.',
+      ],
+      focus: ['coord', 'laptop', 'nas', 'phone', 'c-l', 'c-n', 'c-p'],
+      flows: [
+        { edge: 'c-l', label: 'keys', tone: 'info' }, { edge: 'c-n', label: 'keys', tone: 'info', delay: 0.3 }, { edge: 'c-p', label: 'keys', tone: 'info', delay: 0.6 },
+      ],
+      metrics: [{ label: 'Devices', value: '3', tone: 'info' }],
+    },
+    {
+      title: 'Learn your outside address',
+      text: [
+        'The NAS sits behind two layers of NAT: her router and the provider\'s <b>CGNAT</b>. Nobody outside can open a connection to it.',
+        'So each device asks a STUN server "what address do you see me as?" and reports that endpoint to the coordination server, which shares it with the others.',
+      ],
+      focus: ['coord', 'laptop', 'nas', 'c-l', 'c-n'],
+      flows: [{ edge: 'c-n', label: 'my endpoint', tone: 'info', reverse: true }, { edge: 'c-l', label: 'NAS at 203.0.113.50:62001', tone: 'info', delay: 0.9 }],
+      labels: { 'c-l': 'endpoints', 'c-n': 'endpoints' },
+      states: { nas: 'warn' },
+      callout: { node: 'nas', text: 'seen from outside as 203.0.113.50:62001', below: true },
+    },
+    {
+      title: 'Hole punching: both knock at once',
+      text: [
+        'Laptop and NAS send UDP packets to each other\'s endpoint at the same moment. Each NAT sees an outgoing packet and so lets the matching reply in.',
+        'This <b>hole punching</b> opens a direct path. No ports were opened by hand.',
+      ],
+      focus: ['laptop', 'nas', 'l-n'],
+      flows: [{ edge: 'l-n', label: 'knock', tone: 'warn' }, { edge: 'l-n', label: 'knock', tone: 'warn', reverse: true }, { edge: 'l-n', label: 'hello', tone: 'good', delay: 1.3 }],
+      states: { laptop: 'good', nas: 'good' },
+      metrics: [{ label: 'Path', value: 'direct', tone: 'good' }, { label: 'Round trip', value: '12 ms', tone: 'good' }],
+    },
+    {
+      title: 'Names work, and only the ends can read',
+      text: [
+        'Ana opens <code>http://nas</code>. The client resolves names inside the tailnet, so "nas" means 100.64.0.2 wherever she is.',
+        'Packets are encrypted with WireGuard <b>end to end</b>, laptop to NAS. The coordination server never sees them, and couldn\'t read them if it did.',
+      ],
+      focus: ['laptop', 'nas', 'coord', 'l-n'],
+      flows: [{ edge: 'l-n', label: 'GET /photos', tone: 'good' }, { edge: 'l-n', label: 'photos', tone: 'good', reverse: true, delay: 0.9 }],
+      labels: { 'l-n': 'WireGuard' },
+      states: { laptop: 'good', nas: 'good' },
+      callout: { node: 'coord', text: 'sees keys and endpoints, never your files', below: true },
+    },
+    {
+      title: 'When punching fails, relay',
+      text: [
+        'The phone\'s 4G network gives every new destination a different outside port, so the knocks never line up and the hole can\'t be punched.',
+        'The client falls back to a <b>relay</b>. It forwards the still-encrypted packets: slower, but it always works.',
+      ],
+      focus: ['phone', 'relay', 'nas', 'p-r', 'r-n'],
+      flows: [{ edge: 'p-r', label: 'sealed', tone: 'warn' }, { edge: 'r-n', label: 'sealed', tone: 'warn', delay: 0.8 }],
+      states: { relay: 'warn', nas: 'good' },
+      metrics: [{ label: 'Direct', value: '12 ms', tone: 'good' }, { label: 'Via relay', value: '45 ms', tone: 'warn' }],
+      takeaway: 'A tailnet: central keys, direct encrypted paths through NAT, a relay only when needed.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'In a tailnet, Ben copies a 2 GB file from his laptop to his NAS. Where does the file\'s data pass?',
+      options: ['Through the coordination server', 'Directly between the two devices, or through a relay if NAT traversal fails', 'Through the provider\'s CGNAT, decrypted', 'Through a STUN server'],
+      answer: 1,
+      why: 'The coordination server only exchanges keys and endpoints. Data goes peer to peer, encrypted, falling back to a relay that cannot read it.',
+    },
+    {
+      q: 'Why do both peers send packets at the same time during hole punching?',
+      options: ['To double the bandwidth', 'Because each NAT only lets in replies to traffic that went out first', 'To confuse attackers', 'Because UDP needs a three-way handshake'],
+      answer: 1,
+      why: 'A NAT drops unsolicited inbound packets. Sending outward first makes the other side\'s packet look like a reply, so it is let in.',
+    },
+  ],
+  readMore: [
+    { title: 'How NAT traversal works (Tailscale)', url: 'https://tailscale.com/blog/how-nat-traversal-works' },
+    { title: 'RFC 8489: STUN', url: 'https://www.rfc-editor.org/rfc/rfc8489' },
+  ],
+});
