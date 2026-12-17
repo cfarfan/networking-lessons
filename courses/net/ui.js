@@ -84,3 +84,15 @@ FR_I18N.courseUi["nl"] = {   // Nederlands
   "land.steps.lede": "Ga op volgorde, of spring naar de laag die je aan het debuggen bent. Elke les duurt zo'n vier minuten.",
   "land.credit": "De volgorde van de onderwerpen en de leeslijsten volgen {roadmap} van Larry Peterson en Bruce Davie (CC BY 4.0). Stapintro's, lessen en diagrammen zijn origineel.",
 };
+
+FR_I18N.courseUi["pl"] = {   // Polski
+  "site.title": "{site} · Sieci w animowanych lekcjach",
+  "brand.sub": "Sieci w animacji",
+  "roadmap.name": "Computer Networks: A Systems Approach",
+  "land.kicker": "Sieci · {n} animowanych lekcji",
+  "land.title": "Idź za pakietem, warstwa po warstwie",
+  "land.lede": "Łącza, switche, IP, routing, NAT, TCP, przeciążenie, DNS, od HTTP/1.1 do HTTP/3, WebSockety, gRPC, VPN-y, proxy i debugowanie: patrz, jak porusza się każdy pakiet i gdzie utyka. {steps} kroków, {n} ruchomych diagramów i szybki test po każdej lekcji.",
+  "land.steps.title": "{n} kroków, od kabla do reverse proxy",
+  "land.steps.lede": "Idź po kolei albo skocz do warstwy, którą właśnie debugujesz. Każda lekcja zajmuje około czterech minut.",
+  "land.credit": "Kolejność tematów i listy lektur pochodzą z {roadmap} autorstwa Larry'ego Petersona i Bruce'a Davie (CC BY 4.0). Wstępy do kroków, lekcje i diagramy są oryginalne.",
+};
