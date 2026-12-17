@@ -144,3 +144,15 @@ FR_I18N.courseUi["uk"] = {   // Українська
   "land.steps.lede": "Іди по черзі або переходь одразу до рівня, який зараз налагоджуєш. Кожен урок займає близько чотирьох хвилин.",
   "land.credit": "Порядок тем і списки для читання взято з {roadmap} Larry Peterson і Bruce Davie (CC BY 4.0). Вступи до кроків, уроки й діаграми оригінальні.",
 };
+
+FR_I18N.courseUi["el"] = {   // Ελληνικά
+  "site.title": "{site} · Δίκτυα σε κινούμενα μαθήματα",
+  "brand.sub": "Δίκτυα, σε κίνηση",
+  "roadmap.name": "Computer Networks: A Systems Approach",
+  "land.kicker": "Δίκτυα · {n} κινούμενα μαθήματα",
+  "land.title": "Ακολούθησε το packet, επίπεδο προς επίπεδο",
+  "land.lede": "Links, switches, IP, routing, NAT, TCP, congestion, DNS, HTTP/1.1 ως HTTP/3, WebSockets, gRPC, VPN, proxies και debugging: δες κάθε packet να κινείται και πού κολλάει. {steps} βήματα, {n} διαγράμματα που κινούνται, και ένα γρήγορο τεστ μετά από κάθε μάθημα.",
+  "land.steps.title": "{n} βήματα, από ένα καλώδιο ως ένα reverse proxy",
+  "land.steps.lede": "Πήγαινε με τη σειρά, ή πήδα στο επίπεδο που κάνεις debugging. Κάθε μάθημα θέλει περίπου τέσσερα λεπτά.",
+  "land.credit": "Η σειρά των θεμάτων και οι λίστες ανάγνωσης ακολουθούν το {roadmap} των Larry Peterson και Bruce Davie (CC BY 4.0). Οι εισαγωγές των βημάτων, τα μαθήματα και τα διαγράμματα είναι πρωτότυπα.",
+};
