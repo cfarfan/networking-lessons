@@ -120,3 +120,15 @@ FR_I18N.courseUi["tr"] = {   // Türkçe
   "land.steps.lede": "Sırayla git ya da debug ettiğin katmana atla. Her ders yaklaşık dört dakika sürer.",
   "land.credit": "Konu sırası ve okuma listeleri, Larry Peterson ve Bruce Davie'nin {roadmap} kitabını izler (CC BY 4.0). Adım girişleri, dersler ve diyagramlar özgündür.",
 };
+
+FR_I18N.courseUi["vi"] = {   // Tiếng Việt
+  "site.title": "{site} · Mạng máy tính qua bài học hoạt hình",
+  "brand.sub": "Mạng, có hoạt hình",
+  "roadmap.name": "Computer Networks: A Systems Approach",
+  "land.kicker": "Mạng · {n} bài học hoạt hình",
+  "land.title": "Theo dấu packet, từng lớp một",
+  "land.lede": "Link, switch, IP, định tuyến, NAT, TCP, tắc nghẽn, DNS, HTTP/1.1 tới HTTP/3, WebSocket, gRPC, VPN, proxy và debug: xem từng packet di chuyển và thấy nó kẹt ở đâu. {steps} bước, {n} sơ đồ chuyển động, và một bài kiểm tra nhanh sau mỗi bài học.",
+  "land.steps.title": "{n} bước, từ sợi cáp tới reverse proxy",
+  "land.steps.lede": "Đi theo thứ tự, hoặc nhảy tới lớp bạn đang debug. Mỗi bài học mất khoảng bốn phút.",
+  "land.credit": "Thứ tự chủ đề và danh sách đọc theo {roadmap} của Larry Peterson và Bruce Davie (CC BY 4.0). Phần giới thiệu bước, bài học và sơ đồ là nội dung gốc.",
+};
