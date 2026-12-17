@@ -168,3 +168,15 @@ FR_I18N.courseUi["ru"] = {   // Русский
   "land.steps.lede": "Идите по порядку или сразу переходите к слою, который отлаживаете. Каждый урок занимает около четырёх минут.",
   "land.credit": "Порядок тем и списки литературы следуют книге {roadmap} авторов Larry Peterson и Bruce Davie (CC BY 4.0). Вступления к шагам, уроки и схемы — оригинальные.",
 };
+
+FR_I18N.courseUi["ja"] = {   // 日本語
+  "site.title": "{site} · アニメーションで学ぶネットワーク",
+  "brand.sub": "動くネットワーク",
+  "roadmap.name": "Computer Networks: A Systems Approach",
+  "land.kicker": "ネットワーク · アニメーションレッスン {n} 本",
+  "land.title": "パケットを追って、レイヤーごとに",
+  "land.lede": "リンク、switch、IP、ルーティング、NAT、TCP、輻輳、DNS、HTTP/1.1 から HTTP/3、WebSocket、gRPC、VPN、proxy、デバッグ。パケットが動く様子と、どこで詰まるかを見ていきます。{steps} ステップ、動く図 {n} 枚、各レッスンの後に簡単な確認つき。",
+  "land.steps.title": "ケーブルから reverse proxy まで {n} ステップ",
+  "land.steps.lede": "順番に進んでも、今デバッグしているレイヤーに飛んでもかまいません。各レッスンは約4分です。",
+  "land.credit": "トピックの順番と読書リストは、Larry Peterson と Bruce Davie による {roadmap}（CC BY 4.0）に沿っています。ステップの導入、レッスン、図はオリジナルです。",
+};
