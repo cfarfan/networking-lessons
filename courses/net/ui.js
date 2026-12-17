@@ -132,3 +132,15 @@ FR_I18N.courseUi["vi"] = {   // Tiếng Việt
   "land.steps.lede": "Đi theo thứ tự, hoặc nhảy tới lớp bạn đang debug. Mỗi bài học mất khoảng bốn phút.",
   "land.credit": "Thứ tự chủ đề và danh sách đọc theo {roadmap} của Larry Peterson và Bruce Davie (CC BY 4.0). Phần giới thiệu bước, bài học và sơ đồ là nội dung gốc.",
 };
+
+FR_I18N.courseUi["uk"] = {   // Українська
+  "site.title": "{site} · Мережі в анімованих уроках",
+  "brand.sub": "Мережі в анімації",
+  "roadmap.name": "Computer Networks: A Systems Approach",
+  "land.kicker": "Мережі · {n} анімованих уроків",
+  "land.title": "Іди за пакетом, рівень за рівнем",
+  "land.lede": "Канали, switches, IP, маршрутизація, NAT, TCP, перевантаження, DNS, від HTTP/1.1 до HTTP/3, WebSockets, gRPC, VPN, proxy і налагодження: дивись, як рухається кожен пакет і де він застрягає. {steps} кроків, {n} діаграм, що рухаються, і швидка перевірка після кожного уроку.",
+  "land.steps.title": "{n} кроків, від кабелю до reverse proxy",
+  "land.steps.lede": "Іди по черзі або переходь одразу до рівня, який зараз налагоджуєш. Кожен урок займає близько чотирьох хвилин.",
+  "land.credit": "Порядок тем і списки для читання взято з {roadmap} Larry Peterson і Bruce Davie (CC BY 4.0). Вступи до кроків, уроки й діаграми оригінальні.",
+};
