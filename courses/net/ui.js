@@ -108,3 +108,15 @@ FR_I18N.courseUi["id"] = {   // Bahasa Indonesia
   "land.steps.lede": "Ikuti berurutan, atau lompat ke layer yang sedang kamu debug. Setiap pelajaran butuh sekitar empat menit.",
   "land.credit": "Urutan topik dan daftar bacaan mengikuti {roadmap} oleh Larry Peterson dan Bruce Davie (CC BY 4.0). Pengantar langkah, pelajaran, dan diagram adalah karya orisinal.",
 };
+
+FR_I18N.courseUi["tr"] = {   // Türkçe
+  "site.title": "{site} · Animasyonlu Derslerle Ağlar",
+  "brand.sub": "Ağlar, animasyonlu",
+  "roadmap.name": "Computer Networks: A Systems Approach",
+  "land.kicker": "Ağlar · {n} animasyonlu ders",
+  "land.title": "Paketi takip et, katman katman",
+  "land.lede": "Link'ler, switch'ler, IP, routing, NAT, TCP, congestion, DNS, HTTP/1.1'den HTTP/3'e, WebSocket'ler, gRPC, VPN'ler, proxy'ler ve debugging: her paketin nasıl ilerlediğini ve nerede takıldığını izle. {steps} adım, {n} hareketli diyagram ve her dersten sonra kısa bir test.",
+  "land.steps.title": "{n} adım, bir kablodan bir reverse proxy'ye",
+  "land.steps.lede": "Sırayla git ya da debug ettiğin katmana atla. Her ders yaklaşık dört dakika sürer.",
+  "land.credit": "Konu sırası ve okuma listeleri, Larry Peterson ve Bruce Davie'nin {roadmap} kitabını izler (CC BY 4.0). Adım girişleri, dersler ve diyagramlar özgündür.",
+};
