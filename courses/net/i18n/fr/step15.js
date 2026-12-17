@@ -114,7 +114,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Tout le chemin, saut par saut",
         "text": [
           "La sonde avec un TTL de 9 atteint le serveur lui-même, qui répond. traceroute s'arrête : 9 sauts, 118 ms.",
-          "Vous savez maintenant où passe le temps : 8 ms au Pérou, environ 54 ms sur le câble, le reste à travers les États-Unis. Lisez un <b>traceroute</b> en cherchant les sauts qui restent élevés, pas les sauts isolés lents."
+          "Vous savez maintenant où passe le temps : 8 ms au Pérou, environ 77 ms sur le câble, le reste à travers les États-Unis. Lisez un <b>traceroute</b> en cherchant les sauts qui restent élevés, pas les sauts isolés lents."
         ],
         "takeaway": "ping : est-ce en ligne, et à quelle distance ? traceroute : quels routeurs sont entre les deux, et où passe le temps.",
         "subs": {
@@ -127,7 +127,7 @@ Object.assign(FR_I18N.lessons, {
           },
           {
             "label": "Plus gros saut",
-            "value": "+54 ms (câble)"
+            "value": "+77 ms (câble)"
           }
         ],
         "flows": [

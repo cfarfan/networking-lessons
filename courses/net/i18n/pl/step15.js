@@ -54,11 +54,11 @@ Object.assign(FR_I18N.lessons, {
         "title": "Cała ścieżka, hop po hopie",
         "text": [
           "Sonda z TTL 9 dociera do samego serwera, który odpowiada. traceroute się zatrzymuje: 9 hopów, 118 ms.",
-          "Teraz wiesz, gdzie idzie czas: 8 ms w Peru, około 54 ms na kablu, reszta przez USA. Czytając <b>traceroute</b>, szukaj skoków, które zostają wysoko, a nie pojedynczych wolnych hopów."
+          "Teraz wiesz, gdzie idzie czas: 8 ms w Peru, około 77 ms na kablu, reszta przez USA. Czytając <b>traceroute</b>, szukaj skoków, które zostają wysoko, a nie pojedynczych wolnych hopów."
         ],
         "takeaway": "ping: czy działa i jak daleko? traceroute: jakie routery są pomiędzy i gdzie idzie czas.",
         "subs": { "srv": "hop 9 · 118 ms" },
-        "metrics": [ { "label": "Hopy", "value": "9" }, { "label": "Największy skok", "value": "+54 ms (kabel)" } ],
+        "metrics": [ { "label": "Hopy", "value": "9" }, { "label": "Największy skok", "value": "+77 ms (kabel)" } ],
         "flows": [ "TTL 9", "TTL 9", "TTL 9", "TTL 9", "reply" ]
       }
     ],

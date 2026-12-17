@@ -75,7 +75,7 @@ window.LESSONS.push({
       title: 'The whole path, hop by hop',
       text: [
         'The probe with TTL 9 reaches the server itself, which answers. traceroute stops: 9 hops, 118 ms.',
-        'Now you know where time goes: 8 ms inside Peru, about 54 ms on the cable, the rest across the US. Read a <b>traceroute</b> for jumps that stay high, not for single slow hops.',
+        'Now you know where time goes: 8 ms inside Peru, about 77 ms on the cable, the rest across the US. Read a <b>traceroute</b> for jumps that stay high, not for single slow hops.',
       ],
       focus: ['ana', 'h1', 'isp', 'mia', 'srv', 'e1', 'e2', 'e3', 'e4'],
       flows: [
@@ -84,7 +84,7 @@ window.LESSONS.push({
       ],
       subs: { srv: 'hop 9 · 118 ms' },
       states: { srv: 'good', h1: 'good', isp: 'good' },
-      metrics: [{ label: 'Hops', value: '9', tone: 'info' }, { label: 'Biggest jump', value: '+54 ms (cable)', tone: 'info' }],
+      metrics: [{ label: 'Hops', value: '9', tone: 'info' }, { label: 'Biggest jump', value: '+77 ms (cable)', tone: 'info' }],
       takeaway: 'ping: is it up and how far? traceroute: which routers are in between, and where the time goes.',
     },
   ],

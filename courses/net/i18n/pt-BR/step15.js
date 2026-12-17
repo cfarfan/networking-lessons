@@ -114,7 +114,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "O caminho inteiro, salto por salto",
         "text": [
           "A sonda com TTL 9 chega ao próprio servidor, que responde. O traceroute para: 9 saltos, 118 ms.",
-          "Agora você sabe para onde vai o tempo: 8 ms dentro do Peru, uns 54 ms no cabo, o resto atravessando os EUA. Leia um <b>traceroute</b> procurando saltos que continuam altos, não saltos lentos isolados."
+          "Agora você sabe para onde vai o tempo: 8 ms dentro do Peru, uns 77 ms no cabo, o resto atravessando os EUA. Leia um <b>traceroute</b> procurando saltos que continuam altos, não saltos lentos isolados."
         ],
         "takeaway": "ping: está no ar e a que distância? traceroute: quais routers estão no meio, e para onde vai o tempo.",
         "subs": {
@@ -127,7 +127,7 @@ Object.assign(FR_I18N.lessons, {
           },
           {
             "label": "Maior pulo",
-            "value": "+54 ms (cabo)"
+            "value": "+77 ms (cabo)"
           }
         ],
         "flows": [

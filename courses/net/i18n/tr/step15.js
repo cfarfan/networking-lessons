@@ -114,7 +114,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Tüm yol, hop hop",
         "text": [
           "TTL 9'lu probe sunucunun kendisine ulaşır, o da cevap verir. traceroute durur: 9 hop, 118 ms.",
-          "Artık sürenin nereye gittiğini biliyorsun: Peru içinde 8 ms, kabloda yaklaşık 54 ms, gerisi ABD'yi geçerken. Bir <b>traceroute</b>'u tek tek yavaş hop'lar için değil, yüksek kalan sıçramalar için oku."
+          "Artık sürenin nereye gittiğini biliyorsun: Peru içinde 8 ms, kabloda yaklaşık 77 ms, gerisi ABD'yi geçerken. Bir <b>traceroute</b>'u tek tek yavaş hop'lar için değil, yüksek kalan sıçramalar için oku."
         ],
         "takeaway": "ping: ayakta mı, ne kadar uzakta? traceroute: arada hangi router'lar var ve süre nereye gidiyor.",
         "subs": {
@@ -127,7 +127,7 @@ Object.assign(FR_I18N.lessons, {
           },
           {
             "label": "En büyük sıçrama",
-            "value": "+54 ms (kablo)"
+            "value": "+77 ms (kablo)"
           }
         ],
         "flows": [

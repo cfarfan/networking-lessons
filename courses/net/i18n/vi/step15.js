@@ -54,11 +54,11 @@ Object.assign(FR_I18N.lessons, {
         "title": "Toàn bộ đường đi, từng hop",
         "text": [
           "Probe với TTL 9 tới chính server, server trả lời. traceroute dừng: 9 hop, 118 ms.",
-          "Giờ bạn biết thời gian đi đâu: 8 ms trong Peru, khoảng 54 ms trên cáp, phần còn lại xuyên nước Mỹ. Đọc <b>traceroute</b> để tìm các bước nhảy giữ ở mức cao, không phải từng hop chậm lẻ."
+          "Giờ bạn biết thời gian đi đâu: 8 ms trong Peru, khoảng 77 ms trên cáp, phần còn lại xuyên nước Mỹ. Đọc <b>traceroute</b> để tìm các bước nhảy giữ ở mức cao, không phải từng hop chậm lẻ."
         ],
         "takeaway": "ping: có sống không và xa cỡ nào? traceroute: những router nào ở giữa, và thời gian đi đâu.",
         "subs": { "srv": "hop 9 · 118 ms" },
-        "metrics": [ { "label": "Số hop", "value": "9" }, { "label": "Nhảy lớn nhất", "value": "+54 ms (cáp)" } ],
+        "metrics": [ { "label": "Số hop", "value": "9" }, { "label": "Nhảy lớn nhất", "value": "+77 ms (cáp)" } ],
         "flows": [ "TTL 9", "TTL 9", "TTL 9", "TTL 9", "reply" ]
       }
     ],

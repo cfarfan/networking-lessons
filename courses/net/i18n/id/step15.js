@@ -114,7 +114,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Seluruh jalur, hop demi hop",
         "text": [
           "Probe dengan TTL 9 sampai ke server itu sendiri, yang menjawab. traceroute berhenti: 9 hop, 118 ms.",
-          "Sekarang kamu tahu ke mana waktunya habis: 8 ms di dalam Peru, sekitar 54 ms di kabel, sisanya melintasi AS. Baca <b>traceroute</b> untuk mencari lonjakan yang tetap tinggi, bukan satu hop yang lambat."
+          "Sekarang kamu tahu ke mana waktunya habis: 8 ms di dalam Peru, sekitar 77 ms di kabel, sisanya melintasi AS. Baca <b>traceroute</b> untuk mencari lonjakan yang tetap tinggi, bukan satu hop yang lambat."
         ],
         "takeaway": "ping: apakah hidup dan seberapa jauh? traceroute: router mana saja di antaranya, dan ke mana waktunya habis.",
         "subs": {
@@ -127,7 +127,7 @@ Object.assign(FR_I18N.lessons, {
           },
           {
             "label": "Lonjakan terbesar",
-            "value": "+54 ms (kabel)"
+            "value": "+77 ms (kabel)"
           }
         ],
         "flows": [

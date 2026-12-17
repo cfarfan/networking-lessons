@@ -65,13 +65,13 @@ Object.assign(FR_I18N.lessons, {
         "title": "Het hele pad, hop voor hop",
         "text": [
           "De probe met TTL 9 bereikt de server zelf, die antwoordt. traceroute stopt: 9 hops, 118 ms.",
-          "Nu weet je waar de tijd heen gaat: 8 ms binnen Peru, zo'n 54 ms op de kabel, de rest dwars door de VS. Lees een <b>traceroute</b> op sprongen die hoog blijven, niet op losse trage hops."
+          "Nu weet je waar de tijd heen gaat: 8 ms binnen Peru, zo'n 77 ms op de kabel, de rest dwars door de VS. Lees een <b>traceroute</b> op sprongen die hoog blijven, niet op losse trage hops."
         ],
         "takeaway": "ping: is hij up en hoe ver? traceroute: welke routers zitten ertussen, en waar gaat de tijd heen.",
         "subs": { "srv": "hop 9 · 118 ms" },
         "metrics": [
           { "label": "Hops", "value": "9" },
-          { "label": "Grootste sprong", "value": "+54 ms (kabel)" }
+          { "label": "Grootste sprong", "value": "+77 ms (kabel)" }
         ],
         "flows": [ "TTL 9", "TTL 9", "TTL 9", "TTL 9", "reply" ]
       }
