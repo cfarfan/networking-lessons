@@ -72,3 +72,15 @@ FR_I18N.courseUi["fr"] = {   // Français
   "land.steps.lede": "Suivez l'ordre, ou sautez directement à la couche que vous déboguez. Chaque leçon prend environ quatre minutes.",
   "land.credit": "L'ordre des sujets et les listes de lecture suivent {roadmap} de Larry Peterson et Bruce Davie (CC BY 4.0). Les introductions des étapes, les leçons et les schémas sont originaux.",
 };
+
+FR_I18N.courseUi["nl"] = {   // Nederlands
+  "site.title": "{site} · Netwerken in geanimeerde lessen",
+  "brand.sub": "Netwerken, geanimeerd",
+  "roadmap.name": "Computer Networks: A Systems Approach",
+  "land.kicker": "Netwerken · {n} geanimeerde lessen",
+  "land.title": "Volg het packet, laag voor laag",
+  "land.lede": "Links, switches, IP, routing, NAT, TCP, congestie, DNS, HTTP/1.1 tot HTTP/3, WebSockets, gRPC, VPN's, proxies en debuggen: zie elk packet bewegen en zie waar het vastloopt. {steps} stappen, {n} diagrammen die bewegen, en een korte check na elke les.",
+  "land.steps.title": "{n} stappen, van een kabel tot een reverse proxy",
+  "land.steps.lede": "Ga op volgorde, of spring naar de laag die je aan het debuggen bent. Elke les duurt zo'n vier minuten.",
+  "land.credit": "De volgorde van de onderwerpen en de leeslijsten volgen {roadmap} van Larry Peterson en Bruce Davie (CC BY 4.0). Stapintro's, lessen en diagrammen zijn origineel.",
+};
