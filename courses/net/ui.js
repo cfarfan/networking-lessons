@@ -96,3 +96,15 @@ FR_I18N.courseUi["pl"] = {   // Polski
   "land.steps.lede": "Idź po kolei albo skocz do warstwy, którą właśnie debugujesz. Każda lekcja zajmuje około czterech minut.",
   "land.credit": "Kolejność tematów i listy lektur pochodzą z {roadmap} autorstwa Larry'ego Petersona i Bruce'a Davie (CC BY 4.0). Wstępy do kroków, lekcje i diagramy są oryginalne.",
 };
+
+FR_I18N.courseUi["id"] = {   // Bahasa Indonesia
+  "site.title": "{site} · Jaringan dalam Pelajaran Animasi",
+  "brand.sub": "Jaringan, beranimasi",
+  "roadmap.name": "Computer Networks: A Systems Approach",
+  "land.kicker": "Jaringan · {n} pelajaran animasi",
+  "land.title": "Ikuti packet-nya, layer demi layer",
+  "land.lede": "Link, switch, IP, routing, NAT, TCP, kemacetan, DNS, HTTP/1.1 sampai HTTP/3, WebSocket, gRPC, VPN, proxy, dan debugging: lihat setiap packet bergerak dan di mana ia tersangkut. {steps} langkah, {n} diagram yang bergerak, dan cek singkat setelah setiap pelajaran.",
+  "land.steps.title": "{n} langkah, dari kabel sampai reverse proxy",
+  "land.steps.lede": "Ikuti berurutan, atau lompat ke layer yang sedang kamu debug. Setiap pelajaran butuh sekitar empat menit.",
+  "land.credit": "Urutan topik dan daftar bacaan mengikuti {roadmap} oleh Larry Peterson dan Bruce Davie (CC BY 4.0). Pengantar langkah, pelajaran, dan diagram adalah karya orisinal.",
+};
