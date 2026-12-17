@@ -8,7 +8,7 @@
 window.COURSE = {
   id: 'net',
   stepFiles: 16,                                  // lessons/step00.js .. step15.js
-  translations: ['es', 'pt-BR', 'de', 'it'],                               // folders in i18n/; other languages fall back to English text
+  translations: ['es', 'pt-BR', 'de', 'fr', 'it'],                               // folders in i18n/; other languages fall back to English text
   color: '#ffab70',                               // the course's color: course home stripe, sidebar mark, its card on the hub
   stepIcons: ['globe', 'plug', 'split', 'tag', 'route', 'building', 'api', 'check', 'gauge', 'book', 'code', 'wave', 'network', 'lock', 'shield', 'search'],
 };
